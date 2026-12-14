@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PROPERTY_LIMIT_RANGE, propertySortSchema } from "@/lib/types/property";
 
 export const SORT_OPTIONS = [
   { value: "price-asc", label: "Price: Low to High" },
@@ -13,9 +14,11 @@ export const VIEW_TYPES = [
 ] as const;
 
 export const TILES_PER_ROW_RANGE = { min: 1, max: 6 } as const;
-export const TOTAL_TILES_RANGE = { min: 1, max: 24 } as const;
+/** Same bounds as the API's `limit`, so a section can never ask for more than the backend allows. */
+export const TOTAL_TILES_RANGE = PROPERTY_LIMIT_RANGE;
 
-export const sortOptionSchema = z.enum(["price-asc", "price-desc", "rating-desc"]);
+/** The sort values are defined once, by the API contract. */
+export const sortOptionSchema = propertySortSchema;
 export const viewTypeSchema = z.enum(["row", "slider", "list"]);
 
 export type SortOption = z.infer<typeof sortOptionSchema>;

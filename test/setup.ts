@@ -4,5 +4,6 @@ import { afterEach } from "vitest";
 
 afterEach(() => {
   cleanup();
-  window.localStorage.clear();
+  // Route-handler tests run in the "node" environment, where there is no window.
+  if (typeof window !== "undefined") window.localStorage.clear();
 });
