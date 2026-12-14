@@ -7,6 +7,7 @@ import { Canvas } from "./canvas";
 import { CanvasViewport } from "./canvas-viewport";
 import { EditorDndProvider } from "./editor-dnd-provider";
 import { EditorRail } from "./editor-rail";
+import { SettingsDialogHost } from "./settings-dialog-host";
 import { TopBar } from "./top-bar";
 
 /** Editor shell: top bar, left rail + Add Element panel, and the canvas area. */
@@ -17,9 +18,10 @@ export function EditorDashboard() {
   // Escape clears the selection (dnd-kit also uses Escape to cancel an active drag).
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && useEditorStore.getState().settingsSectionId === null) {
-        selectSection(null);
-      }
+      if (event.key !== "Escape" || useEditorStore.getState().settingsSectionId !== null) return;
+      // Escape inside a dialog closes that dialog only.
+      if (event.target instanceof Element && event.target.closest("[role='dialog']")) return;
+      selectSection(null);
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -39,6 +41,7 @@ export function EditorDashboard() {
           </main>
         </div>
       </EditorDndProvider>
+      <SettingsDialogHost />
     </div>
   );
 }
