@@ -1,36 +1,40 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Website Builder (Next.js)
 
-## Getting Started
+A mini drag-and-drop website builder: drag sections from the **Add Element** panel onto a canvas,
+configure them, reorder them, save the layout, and preview the page as a visitor would see it.
 
-First, run the development server:
+## Getting started
+
+Requires Node.js 22+ (developed on Node 24).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run typecheck  # strict TypeScript check
+npm run lint
+npm test           # Vitest + React Testing Library
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Technology choices
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Concern | Choice | Why |
+|---|---|---|
+| Framework | Next.js (App Router) + TypeScript (strict, plus `noUncheckedIndexedAccess`, `noImplicitReturns`, etc.) | Required. Route Handlers host the mock backend in the same app. |
+| Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable` | One `DndContext` covers both panel → canvas drops and in-canvas sorting. Keyboard and touch sensors plus screen-reader announcements are built in. `react-beautiful-dnd` is deprecated, and native HTML5 DnD has no touch or keyboard support. |
+| State management | Zustand | Minimal global store without a provider. Selector subscriptions avoid re-rendering the whole canvas, and actions are plain functions that are easy to unit test. |
+| Server state | TanStack Query | Loading, error and empty states for property data, request caching keyed by section settings, manual retry. |
+| Forms & validation | react-hook-form + Zod | One schema is the source of truth for validation and inferred types. `isValid` drives the disabled state of Apply. |
+| Styling | Tailwind CSS v4, shadcn/ui (`base-nova` style, built on Base UI primitives), lucide-react icons | Fast, consistent styling. Base UI's Dialog gives an accessible modal (focus trap, Esc, aria). The component source lives in the repo. |
+| Testing | Vitest, React Testing Library, jsdom | Fast and ESM-native, with a Jest-compatible API. RTL tests behaviour the way a user experiences it. Vitest compiles TSX natively, so `@vitejs/plugin-react` isn't needed (it also conflicts with the Babel version that shadcn's CLI depends on). |
+| Mock data | Next.js Route Handler `/api/properties` with ~30 seeded properties | No real or third-party API. Supports location filtering, sorting and limiting. |
+| Persistence | _Documented in Step 9_ | |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> ESLint is pinned to v9 because `eslint-config-next` 16's plugins don't support ESLint 10 yet.
 
-## Learn More
+## Data model
 
-To learn more about Next.js, take a look at the following resources:
+_Documented in Step 1._
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Architecture
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+_Documented as the project grows._
