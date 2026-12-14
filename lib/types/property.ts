@@ -49,3 +49,11 @@ export const propertiesResponseSchema = z.object({
 export type PropertiesResponse = z.infer<typeof propertiesResponseSchema>;
 
 export const apiErrorSchema = z.object({ error: z.string() });
+
+/**
+ * Locally generated backup image for a property (served by the mock backend).
+ * Cards fall back to it if the real photo can't be loaded (offline, CDN outage, blocked host).
+ */
+export function propertyFallbackImagePath(id: string): string {
+  return `/api/properties/${id}/image`;
+}

@@ -27,8 +27,9 @@ function escapeXml(value: string): string {
 }
 
 /**
- * Generates an illustrative SVG "photo" for a property (sky, sun, hills and a building whose
- * shape depends on the property type). Served by /api/properties/[id]/image.
+ * Generates an illustrative SVG for a property (sky, sun, hills and a building whose shape
+ * depends on the property type). Served by /api/properties/[id]/image and used as the
+ * fallback when the real photo can't be loaded.
  */
 export function renderPropertyImageSvg(property: Property): string {
   const h = hash(property.id);

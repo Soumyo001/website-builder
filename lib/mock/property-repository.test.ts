@@ -12,9 +12,11 @@ describe("seed data", () => {
     }
   });
 
-  it("serves images from the mock backend, not a third-party host", () => {
-    for (const property of PROPERTIES) {
-      expect(property.image).toBe(`/api/properties/${property.id}/image`);
+  it("gives every property its own Unsplash photo URL", () => {
+    const images = PROPERTIES.map((p) => p.image);
+    expect(new Set(images).size).toBe(30);
+    for (const image of images) {
+      expect(image).toMatch(/^https:\/\/images\.unsplash\.com\/photo-[\w-]+\?auto=format&fit=crop&w=800&q=75$/);
     }
   });
 

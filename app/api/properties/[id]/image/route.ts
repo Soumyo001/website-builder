@@ -1,7 +1,7 @@
 import { findPropertyById } from "@/lib/mock/property-repository";
 import { renderPropertyImageSvg } from "@/lib/mock/property-image";
 
-/** GET /api/properties/:id/image — generated SVG image for a seeded property. */
+/** GET /api/properties/:id/image — generated fallback SVG for a seeded property (used if its photo fails to load). */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const property = findPropertyById(id);
