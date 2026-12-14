@@ -8,20 +8,23 @@ import { getSectionDefinition } from "@/lib/registry/section-registry";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 import { cn } from "@/lib/utils";
+import { SectionToolbar } from "./section-toolbar";
 
 export type DropIndicatorPosition = "before" | "after";
 
 interface SectionFrameProps {
   section: Section;
+  isFirst: boolean;
+  isLast: boolean;
   /** Where to draw the insertion line while a palette item is dragged over this section. */
   dropIndicator: DropIndicatorPosition | null;
 }
 
 /**
- * Editor-only wrapper around a section: selection, sortable dragging, hidden badge
- * and the insertion line. The section itself is drawn by its registry Renderer.
+ * Editor-only wrapper around a section: selection, sortable dragging, toolbar,
+ * hidden badge and the insertion line. The section itself is drawn by its registry Renderer.
  */
-export function SectionFrame({ section, dropIndicator }: SectionFrameProps) {
+export function SectionFrame({ section, isFirst, isLast, dropIndicator }: SectionFrameProps) {
   const selected = useEditorStore((state) => state.selectedId === section.id);
   const selectSection = useEditorStore((state) => state.selectSection);
   const definition = getSectionDefinition(section.type);
@@ -46,6 +49,8 @@ export function SectionFrame({ section, dropIndicator }: SectionFrameProps) {
       }}
       {...attributes}
       {...listeners}
+      // dnd-kit sets role="button"; a group is correct here because the toolbar puts real buttons inside.
+      role="group"
       aria-label={`${definition.palette.label} section`}
       aria-current={selected || undefined}
       data-selected={selected || undefined}
@@ -72,18 +77,21 @@ export function SectionFrame({ section, dropIndicator }: SectionFrameProps) {
         )}
       />
 
-      {selected && (
-        <span className="absolute top-0 left-0 z-10 rounded-br-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
-          {definition.palette.label}
-        </span>
-      )}
+      <div className="absolute top-0 left-0 z-10 flex items-start gap-1.5">
+        {selected && (
+          <span className="rounded-br-md bg-primary px-2 py-0.5 text-[11px] font-medium text-primary-foreground">
+            {definition.palette.label}
+          </span>
+        )}
+        {section.hidden && (
+          <span className="mt-1 ml-1 flex items-center gap-1 rounded-full bg-foreground/80 px-2 py-0.5 text-[11px] text-background">
+            <EyeOff className="size-3" />
+            Hidden in preview
+          </span>
+        )}
+      </div>
 
-      {section.hidden && (
-        <span className="absolute top-2 right-2 z-10 flex items-center gap-1 rounded-full bg-foreground/80 px-2 py-0.5 text-[11px] text-background">
-          <EyeOff className="size-3" />
-          Hidden in preview
-        </span>
-      )}
+      {selected && <SectionToolbar section={section} isFirst={isFirst} isLast={isLast} />}
 
       <div className={cn(section.hidden && "opacity-40")}>
         <Renderer section={section} mode="editor" />

@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 
 function sectionFrames() {
-  return within(screen.getByTestId("canvas")).getAllByRole("button", { name: / section$/ });
+  return within(screen.getByTestId("canvas")).getAllByRole("group", { name: / section$/ });
 }
 
 describe("canvas", () => {

@@ -68,7 +68,13 @@ export function Canvas() {
         <>
           <SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
             {sections.map((section, index) => (
-              <SectionFrame key={section.id} section={section} dropIndicator={indicatorFor(index)} />
+              <SectionFrame
+                key={section.id}
+                section={section}
+                isFirst={index === 0}
+                isLast={index === sections.length - 1}
+                dropIndicator={indicatorFor(index)}
+              />
             ))}
           </SortableContext>
 
