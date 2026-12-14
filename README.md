@@ -33,7 +33,41 @@ npm test           # Vitest + React Testing Library
 
 ## Data model
 
-_Documented in Step 1._
+```ts
+// lib/types/section.ts
+interface SectionSettingsMap {
+  "hero-banner": HeroBannerSettings;      // heading, subheading, backgroundImage, ctaLabel, ctaHref
+  "search-bar": SearchBarSettings;        // field placeholders + button label
+  "property-tiles": PropertyTilesSettings; // location, sort, viewType, tilesPerRow, totalTiles
+}
+
+type Section = { id: string; type: SectionType; hidden: boolean; settings: SectionSettingsMap[type] };
+// (a discriminated union on `type` — checking the type narrows the settings)
+
+interface PageLayout { version: 1; savedAt: string; sections: Section[] } // array order = page order
+```
+
+- **Identity:** every section gets a `crypto.randomUUID()` id. Duplicating deep-clones the settings and assigns a new id, so copies are fully independent.
+- **Settings live on the section.** Two Property Tiles sections each own their own settings object, so updating one can never affect the other.
+- **Validation:** each section type's settings are described by a Zod schema (`components/sections/<type>/schema.ts`), which provides both the TypeScript type (`z.infer`) and runtime validation when loading a saved layout.
+- **Property Tiles:** `location: ""` means "not configured yet" (dropped, but the preferences form hasn't been applied). `sort: null` means no sort selected. Tiles Per Row is 1–6 and Total Tiles is 1–24.
+
+### Section registry (extensibility)
+
+`lib/registry/section-registry.ts` maps each `SectionType` to a `SectionDefinition`:
+
+| Field | Purpose |
+|---|---|
+| `palette` | label, icon, group and order in the Add Element panel |
+| `settingsSchema` / `createDefaultSettings` | validation and defaults for a new section |
+| `Renderer` | renders the section (`mode: "editor" \| "preview"`) |
+| `SettingsDialog` | opened by the toolbar's Edit settings action |
+| `openSettingsOnDrop` | e.g. Property Tiles opens its preferences modal right after dropping |
+
+The registry's type is a mapped type over `SectionType`, so forgetting a definition is a compile error.
+The dashboard, canvas and persistence code only talk to the registry. **To add a new section type:**
+create `components/sections/<new-type>/` (schema, renderer, definition), add one key to
+`SectionSettingsMap`, and add one line to the registry. No dashboard or canvas changes needed.
 
 ## Architecture
 
