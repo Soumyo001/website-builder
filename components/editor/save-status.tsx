@@ -38,7 +38,7 @@ export function SaveStatus({ error }: { error: string | null }) {
 
   // The live region always exists so screen readers announce every change.
   return (
-    <span role="status" aria-live="polite" className="text-xs">
+    <span role="status" aria-live="polite" data-testid="save-status" className="text-xs">
       {content}
     </span>
   );

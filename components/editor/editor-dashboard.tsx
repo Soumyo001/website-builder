@@ -1,30 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useEditorStore } from "@/lib/store/editor-store";
 import { AddElementPanel } from "./add-element-panel";
+import { Canvas } from "./canvas";
 import { CanvasViewport } from "./canvas-viewport";
+import { EditorDndProvider } from "./editor-dnd-provider";
 import { EditorRail } from "./editor-rail";
 import { TopBar } from "./top-bar";
 
 /** Editor shell: top bar, left rail + Add Element panel, and the canvas area. */
 export function EditorDashboard() {
   const [panelOpen, setPanelOpen] = useState(true);
+  const selectSection = useEditorStore((state) => state.selectSection);
+
+  // Escape clears the selection (dnd-kit also uses Escape to cancel an active drag).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape" && useEditorStore.getState().settingsSectionId === null) {
+        selectSection(null);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectSection]);
 
   return (
     <div className="flex h-dvh flex-col bg-editor-bg">
       <TopBar />
-      <div className="flex min-h-0 flex-1">
-        <EditorRail panelOpen={panelOpen} onTogglePanel={() => setPanelOpen((open) => !open)} />
-        {panelOpen && <AddElementPanel onClose={() => setPanelOpen(false)} />}
-        <main className="min-w-0 flex-1 overflow-auto">
-          <CanvasViewport>
-            {/* Step 3 replaces this with the drag-and-drop canvas. */}
-            <div className="flex h-full min-h-96 items-center justify-center p-6 text-sm text-muted-foreground">
-              Canvas
-            </div>
-          </CanvasViewport>
-        </main>
-      </div>
+      <EditorDndProvider>
+        <div className="flex min-h-0 flex-1">
+          <EditorRail panelOpen={panelOpen} onTogglePanel={() => setPanelOpen((open) => !open)} />
+          {panelOpen && <AddElementPanel onClose={() => setPanelOpen(false)} />}
+          <main className="min-w-0 flex-1 overflow-auto">
+            <CanvasViewport>
+              <Canvas />
+            </CanvasViewport>
+          </main>
+        </div>
+      </EditorDndProvider>
     </div>
   );
 }

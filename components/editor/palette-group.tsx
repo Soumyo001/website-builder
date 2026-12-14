@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import { getPaletteItems, type PaletteGroup } from "@/lib/registry/palette";
 import { cn } from "@/lib/utils";
+import { DraggablePaletteTile } from "./draggable-palette-tile";
 import { PaletteTile } from "./palette-tile";
 
 /** One collapsible group (Basic, Layout, Property & Travel, ...) in the Add Element panel. */
@@ -31,14 +32,18 @@ export function PaletteGroupSection({ group }: { group: PaletteGroup }) {
       </h3>
 
       <div id={contentId} hidden={!open} className="grid grid-cols-4 gap-x-2 gap-y-3 border-t p-3">
-        {items.map((item) => (
-          <PaletteTile
-            key={item.key}
-            label={item.label}
-            icon={item.icon}
-            disabled={item.kind === "placeholder"}
-          />
-        ))}
+        {items.map((item) =>
+          item.kind === "section" ? (
+            <DraggablePaletteTile
+              key={item.key}
+              sectionType={item.sectionType}
+              label={item.label}
+              icon={item.icon}
+            />
+          ) : (
+            <PaletteTile key={item.key} label={item.label} icon={item.icon} disabled />
+          ),
+        )}
       </div>
     </section>
   );

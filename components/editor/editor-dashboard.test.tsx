@@ -43,13 +43,13 @@ describe("top bar", () => {
     const user = userEvent.setup();
     useEditorStore.getState().insertSection(createSection("hero-banner"));
     render(<EditorDashboard />);
-    expect(screen.getByRole("status")).toHaveTextContent("Unsaved changes");
+    expect(screen.getByTestId("save-status")).toHaveTextContent("Unsaved changes");
 
     await user.click(screen.getByRole("button", { name: "Save" }));
 
     expect(window.localStorage.getItem(LAYOUT_STORAGE_KEY)).toContain("hero-banner");
     expect(useEditorStore.getState().isDirty).toBe(false);
-    expect(screen.getByRole("status")).toHaveTextContent(/Saved at/);
+    expect(screen.getByTestId("save-status")).toHaveTextContent(/Saved at/);
   });
 });
 
@@ -74,7 +74,7 @@ describe("Add Element panel", () => {
   it("marks out-of-scope elements as disabled", () => {
     render(<EditorDashboard />);
     expect(within(getPanel()).getByTitle("Text (coming soon)")).toHaveAttribute("aria-disabled", "true");
-    expect(within(getPanel()).getByTitle("Property Tiles")).not.toHaveAttribute("aria-disabled");
+    expect(within(getPanel()).getByTitle("Property Tiles")).not.toHaveAttribute("aria-disabled", "true");
   });
 
   it("collapses and expands a group", async () => {

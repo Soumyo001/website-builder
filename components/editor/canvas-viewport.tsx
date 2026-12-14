@@ -19,7 +19,7 @@ export function CanvasViewport({ children }: { children: ReactNode }) {
         data-testid="canvas-viewport"
         data-device={device}
         style={{ maxWidth: width ?? "100%" }}
-        className="w-full flex-1 bg-background shadow-sm ring-1 ring-border transition-[max-width] duration-300 ease-out"
+        className="flex w-full flex-1 flex-col bg-background shadow-sm ring-1 ring-border transition-[max-width] duration-300 ease-out"
       >
         {children}
       </div>
