@@ -79,8 +79,8 @@ create `components/sections/<new-type>/` (schema, renderer, definition), add one
 
 ## Property data (TravelAPI)
 
-> Property data comes from the TravelAPI.
-> advance. The API addresses are not in this README: they live in `.env.local` (see `.env.example`).
+> Property data comes from the TravelAPI. The API addresses are not in this README:
+> they live in `.env.local` (see `.env.example`).
 
 The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`, which returns
 `{ place, items, total }`. The route does the rest on the server, because the TravelAPI needs an
@@ -145,23 +145,28 @@ app/
   api/properties/route.ts   Property data endpoint (calls the TravelAPI on the server)
   providers.tsx             TanStack Query client
 components/
-  editor/                   Dashboard: top bar, device switch, save status, rail, Add Element panel,
-                            canvas, drag-and-drop provider, section frame + toolbar, settings dialog host
-  sections/<type>/          One folder per section type: schema, renderer, settings form, registry definition
-    hero-banner/  search-bar/  property-tiles/ (+ cards, Row/Slider/List views, loading/empty/error states)
+  editor/                   Dashboard: top bar, undo/redo, device switch, save status,
+                            Add Element panel, canvas, drag-and-drop provider,
+                            section frame and toolbar, settings dialog host
+  sections/<type>/          One folder per section type: schema, renderer,
+                            settings form and registry definition
+    hero-banner/
+    search-bar/
+    property-tiles/         + cards, Row/Slider/List views, loading/empty/error states
   settings/                 Shared settings-dialog shell and form field
   preview/                  The visitor-facing page
-  ui/                       Base UI / shadcn primitives (button, dialog, input, label, select)
+  ui/                       Base UI / shadcn primitives (button, dialog, input, select)
 lib/
   types/                    Data model: sections and properties (Zod schemas + types)
-  registry/                 Section registry and Add Element palette (groups, order, placeholders)
-  store/                    Editor state (Zustand): sections, selection, open dialog, device, saved/dirty
-  editor/                   Drag-and-drop ids and data, adding sections, device widths, save/load hooks
+  registry/                 Section registry and Add Element palette
+  store/                    Editor state (Zustand): page, selection, dialog, history
+  editor/                   Drag-and-drop helpers, adding sections, device widths,
+                            save/load hooks, undo/redo shortcuts
   persistence/              Save and load the page layout (localStorage)
-  travel-api/               TravelAPI client, response → Property mapping, caching, sorting
+  travel-api/               TravelAPI client, mapping to Property, caching, sorting
   api/                      Browser client for /api/properties
 e2e/                        Playwright tests of the full editor workflow
-test/                       Test setup, helpers and fixtures (trimmed real TravelAPI responses)
+test/                       Test setup, helpers and trimmed real TravelAPI responses
 ```
 
 ### Responsibilities
