@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PROPERTIES } from "@/lib/mock/properties.seed";
+import { TEST_PLACES } from "@/test/mock-properties-api"
 import {
   PropertiesRequestError,
   buildPropertiesUrl,
@@ -41,7 +41,7 @@ describe("propertiesQueryKey", () => {
 
 describe("fetchProperties", () => {
   it("returns validated data", async () => {
-    const body = { items: PROPERTIES.slice(0, 2), total: 2 };
+    const body = { place: "Dhaka", items: TEST_PLACES.dhaka!.properties.slice(0, 2), total: 8 };
     const fetchMock = mockFetch(body);
 
     await expect(fetchProperties(query)).resolves.toEqual(body);

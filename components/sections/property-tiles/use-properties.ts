@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchProperties, propertiesQueryKey } from "@/lib/api/properties-client";
 import type { PropertyQuery } from "@/lib/types/property";
 
-/** Add `?mockError` to the page URL to make the mock backend fail and see the error state. */
+/* Add ?mockError to the page URL to make our API fail on purpose and see the error state. */
 export const MOCK_ERROR_PARAM = "mockError";
 
 function shouldSimulateError(): boolean {

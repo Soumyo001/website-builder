@@ -1,28 +1,30 @@
 import { z } from "zod";
 
 /**
- * Contract shared by the mock backend (route handler) and the client.
- * The client validates every response against these schemas, exactly as it would with a real API.
+ * Contract between our /api/properties route and the browser.
+ * The route builds these from the company TravelAPI; the client validates every response against them.
  */
-
-export const PROPERTY_TYPES = ["Villa", "Apartment", "Cottage", "Beach House", "Loft", "Resort"] as const;
 
 export const propertySchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
-  /** City / area shown on the card and used by the location filter. */
+  /** Area shown on the card, e.g. "Gulshan" or "Holiday Isle". */
   location: z.string().min(1),
-  country: z.string().min(1),
-  type: z.enum(PROPERTY_TYPES),
-  /** Nightly price in USD. */
+  /** May be empty when the service doesn't say. */
+  country: z.string(),
+  /** e.g. "Condo", "House", "Apartment". */
+  type: z.string().min(1),
+  /** Nightly price in USD (the service sends no currency; USD is assumed). */
   price: z.number().positive(),
-  /** 0–5, one decimal. */
-  rating: z.number().min(0).max(5),
-  reviewCount: z.number().int().nonnegative(),
-  image: z.string().min(1),
-  bedrooms: z.number().int().positive(),
-  /** Guest capacity. */
-  guests: z.number().int().positive(),
+  /** 0–5, one decimal. null = no reviews yet. */
+  rating: z.number().min(0).max(5).nullable(),
+  reviewCount: z.number().int().nonnegative().nullable(),
+  /** Full image URL, or null when the service has no photo. */
+  image: z.string().min(1).nullable(),
+  /** 0 = studio. null = not provided. */
+  bedrooms: z.number().int().nonnegative().nullable(),
+  /** Guest capacity. null = not provided. */
+  guests: z.number().int().positive().nullable(),
 });
 
 export type Property = z.infer<typeof propertySchema>;
@@ -33,7 +35,7 @@ export type PropertySort = z.infer<typeof propertySortSchema>;
 export const PROPERTY_LIMIT_RANGE = { min: 1, max: 24 } as const;
 
 export interface PropertyQuery {
-  /** Case-insensitive partial match on location or country. Empty = all locations. */
+  /** Place to look up, as typed (e.g. "dhaka", "Cox's Bazar"). */
   location: string;
   /** null = default ("recommended") order. */
   sort: PropertySort | null;
@@ -41,8 +43,10 @@ export interface PropertyQuery {
 }
 
 export const propertiesResponseSchema = z.object({
+  /** The service's name for the place ("Dhaka"), or null when it wasn't found. */
+  place: z.string().nullable(),
   items: z.array(propertySchema),
-  /** Number of matches before the limit was applied. */
+  /** Properties available before Total Tiles was applied (the TravelAPI sends at most 24 per place). */
   total: z.number().int().nonnegative(),
 });
 
@@ -50,10 +54,5 @@ export type PropertiesResponse = z.infer<typeof propertiesResponseSchema>;
 
 export const apiErrorSchema = z.object({ error: z.string() });
 
-/**
- * Locally generated backup image for a property (served by the mock backend).
- * Cards fall back to it if the real photo can't be loaded (offline, CDN outage, blocked host).
- */
-export function propertyFallbackImagePath(id: string): string {
-  return `/api/properties/${id}/image`;
-}
+/** Shown when a property has no photo, or its photo fails to load. */
+export const PROPERTY_PLACEHOLDER_IMAGE = "/images/property-placeholder.svg";

@@ -3,7 +3,6 @@
 import { LayoutGrid, MapPin, SlidersHorizontal } from "lucide-react";
 import type { RenderMode, SectionRendererProps } from "@/lib/registry/types";
 import { useEditorStore } from "@/lib/store/editor-store";
-import type { Property } from "@/lib/types/property";
 import { EmptyState, ErrorState, LoadingState } from "./property-states";
 import { ListView, RowView, SliderView } from "./property-views";
 import {
@@ -47,16 +46,6 @@ function NotConfigured({ sectionId }: { sectionId: string }) {
   );
 }
 
-/**
- * The heading uses the backend's spelling when every result is in one place
- * ("coxs" → "Cox's Bazar"), otherwise the typed location, capitalized ("bangladesh" → "Bangladesh").
- */
-function headingLocation(typed: string, items: Property[] | undefined): string {
-  const first = items?.[0];
-  if (first && items.every((item) => item.location === first.location)) return first.location;
-  return formatLocationLabel(typed);
-}
-
 function PreferenceChips({ settings }: { settings: PropertyTilesSettings }) {
   const chips = [
     sortLabel(settings.sort) ?? "Recommended order",
@@ -80,7 +69,7 @@ function PreferenceChips({ settings }: { settings: PropertyTilesSettings }) {
 function PropertyResults({ sectionId, settings, mode }: { sectionId: string; settings: PropertyTilesSettings; mode: RenderMode }) {
   const { location, sort, totalTiles, viewType, tilesPerRow } = settings;
   const { data, error, isPending, isError, isFetching, refetch } = useProperties({ location, sort, limit: totalTiles });
-  const label = headingLocation(location, data?.items);
+  const label = data?.place ?? formatLocationLabel(location);
   const isEditor = mode === "editor";
 
   return (

@@ -20,7 +20,7 @@ export class PropertiesRequestError extends Error {
 
 export interface FetchPropertiesOptions {
   signal?: AbortSignal;
-  /** Testing aid: ask the mock backend to fail. */
+  /** Testing aid: ask our API to fail on purpose. */
   simulate?: "error";
 }
 

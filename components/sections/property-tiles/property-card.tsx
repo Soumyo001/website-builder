@@ -4,18 +4,18 @@ import { BedDouble, MapPin, Star, Users } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { formatPrice, pluralize } from "@/lib/format";
-import { propertyFallbackImagePath, type Property } from "@/lib/types/property";
+import { PROPERTY_PLACEHOLDER_IMAGE, type Property } from "@/lib/types/property";
 import { cn } from "@/lib/utils";
 
-/** Real photo, falling back to the backend's generated image if the photo can't load. */
+/** The property's photo, or a placeholder when it has none or the photo can't load. */
 function PropertyImage({ property, sizes }: { property: Property; sizes: string }) {
   const [failed, setFailed] = useState(false);
   return (
     <Image
-      src={failed ? propertyFallbackImagePath(property.id) : property.image}
+      src={!failed && property.image ? property.image : PROPERTY_PLACEHOLDER_IMAGE}
       alt={property.title}
       fill
-      // Unsplash's CDN already resizes and compresses (see the seed's URL parameters).
+      // The image service already sends resized 640×417 JPEGs.
       unoptimized
       sizes={sizes}
       onError={() => setFailed(true)}
@@ -25,33 +25,55 @@ function PropertyImage({ property, sizes }: { property: Property; sizes: string 
 }
 
 function Rating({ property }: { property: Property }) {
+  if (property.rating === null) {
+    return (
+      <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
+        New<span className="sr-only"> — no reviews yet</span>
+      </span>
+    );
+  }
+  const rating = property.rating.toFixed(1);
+  const reviews = property.reviewCount;
   return (
     <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
       <Star aria-hidden className="size-3.5 fill-amber-400 text-amber-400" />
-      <span aria-hidden>{property.rating.toFixed(1)}</span>
+      <span aria-hidden>{rating}</span>
       <span className="sr-only">
-        Rated {property.rating.toFixed(1)} out of 5 from {property.reviewCount} reviews
+        Rated {rating} out of 5{reviews !== null && ` from ${reviews} ${reviews === 1 ? "review" : "reviews"}`}
       </span>
-      <span aria-hidden className="text-xs font-normal text-muted-foreground">
-        ({property.reviewCount})
-      </span>
+      {reviews !== null && (
+        <span aria-hidden className="text-xs font-normal text-muted-foreground">
+          ({reviews})
+        </span>
+      )}
     </span>
   );
 }
 
 function Facts({ property }: { property: Property }) {
+  const { bedrooms, guests } = property;
+  if (bedrooms === null && guests === null) return null;
   return (
     <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-      <li className="flex items-center gap-1">
-        <BedDouble aria-hidden className="size-4" />
-        {pluralize(property.bedrooms, "bedroom")}
-      </li>
-      <li className="flex items-center gap-1">
-        <Users aria-hidden className="size-4" />
-        {pluralize(property.guests, "guest")}
-      </li>
+      {bedrooms !== null && (
+        <li className="flex items-center gap-1">
+          <BedDouble aria-hidden className="size-4" />
+          {bedrooms === 0 ? "Studio" : pluralize(bedrooms, "bedroom")}
+        </li>
+      )}
+      {guests !== null && (
+        <li className="flex items-center gap-1">
+          <Users aria-hidden className="size-4" />
+          {pluralize(guests, "guest")}
+        </li>
+      )}
     </ul>
   );
+}
+
+/** "Gulshan, Bangladesh" (the country is left out when the service doesn't give one). */
+function placeLine(property: Property): string {
+  return [property.location, property.country].filter(Boolean).join(", ");
 }
 
 function Price({ property, className }: { property: Property; className?: string }) {
@@ -80,7 +102,7 @@ export function PropertyTile({ property, className }: { property: Property; clas
         </div>
         <p className="flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin aria-hidden className="size-3.5" />
-          {property.location}, {property.country}
+          {placeLine(property)}
         </p>
         <Facts property={property} />
         <Price property={property} className="mt-auto pt-1" />
@@ -106,7 +128,7 @@ export function PropertyListItem({ property }: { property: Property }) {
         </div>
         <p className="flex items-center gap-1 text-sm text-muted-foreground">
           <MapPin aria-hidden className="size-3.5" />
-          {property.location}, {property.country}
+          {placeLine(property)}
         </p>
         <Facts property={property} />
         <Price property={property} className="mt-auto pt-1 @md:text-right" />

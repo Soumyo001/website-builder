@@ -32,7 +32,7 @@ afterEach(() => {
 
 describe("Preview", () => {
   it("shows the page with no editor controls: no panel, top bar, toolbars or selection outlines", async () => {
-    const tiles = configuredTiles("Kyoto");
+    const tiles = configuredTiles("Destin");
     useEditorStore.getState().loadLayout([heroWithHeading("Welcome"), tiles], null);
     useEditorStore.getState().selectSection(tiles.id); // selected in the editor…
     renderWithProviders(<PagePreview />);

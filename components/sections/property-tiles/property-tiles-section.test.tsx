@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSection } from "@/lib/registry/section-registry";
 import type { RenderMode } from "@/lib/registry/types";
 import { initialEditorState, useEditorStore } from "@/lib/store/editor-store";
+import { PROPERTY_PLACEHOLDER_IMAGE } from "@/lib/types/property";
 import { mockPropertiesApi } from "@/test/mock-properties-api";
 import { renderWithProviders } from "@/test/render";
 import { PropertyTilesSection } from "./property-tiles-section";
@@ -31,75 +32,79 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// Data: trimmed real TravelAPI responses — "Destin" (12 properties) and "Dhaka" (8); anything else is unknown.
 describe("PropertyTilesSection — data", () => {
   it("shows a loading state, then the matching properties", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Dhaka" });
 
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
-    expect(await cards()).toHaveLength(5);
-    expect(screen.getByText("Showing 5 of 5 stays")).toBeInTheDocument();
+    expect(await cards()).toHaveLength(8);
+    expect(screen.getByText("Showing 8 of 8 stays")).toBeInTheDocument();
   });
 
-  it("never renders more than Total Tiles, and reports how many matched", async () => {
+  it("never renders more than Total Tiles, and reports how many were available", async () => {
     mockPropertiesApi();
-    renderTiles({ location: "Bangladesh", totalTiles: 4 });
+    renderTiles({ location: "Destin", totalTiles: 4 });
 
     expect(await cards()).toHaveLength(4);
-    expect(screen.getByText("Showing 4 of 15 stays")).toBeInTheDocument();
+    expect(screen.getByText("Showing 4 of 12 stays")).toBeInTheDocument();
   });
 
-  it("asks the backend for the section's location, sort and limit", async () => {
+  it("asks our API for the section's location, sort and limit", async () => {
     const fetchMock = mockPropertiesApi();
-    renderTiles({ location: "Bali", sort: "price-asc", totalTiles: 3 });
+    renderTiles({ location: "Destin", sort: "price-asc", totalTiles: 3 });
     await cards();
 
-    expect(fetchMock).toHaveBeenCalledWith("/api/properties?location=Bali&sort=price-asc&limit=3", expect.anything());
+    expect(fetchMock).toHaveBeenCalledWith("/api/properties?location=Destin&sort=price-asc&limit=3", expect.anything());
     const prices = screen.getAllByText(/^\$\d+$/).map((el) => Number(el.textContent?.slice(1)));
-    expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    expect(prices).toEqual([128, 207, 245]);
   });
 
   it("shows each property's title, location, price, rating, image, bedrooms and guests", async () => {
     mockPropertiesApi();
-    renderTiles({ location: "Kyoto", totalTiles: 1 });
-    const [card] = await cards();
+    renderTiles({ location: "Destin" });
+    const card = (await cards()).find((c) => within(c).queryByRole("heading", { name: "St. Lucia 802" }));
 
-    expect(within(card!).getByRole("heading", { name: "Gion Machiya House" })).toBeInTheDocument();
-    expect(card).toHaveTextContent("Kyoto, Japan");
-    expect(card).toHaveTextContent("$172 / night");
-    expect(card).toHaveTextContent("Rated 4.9 out of 5 from 344 reviews");
+    expect(card).toHaveTextContent("Destin, USA");
+    expect(card).toHaveTextContent("$292 / night");
+    expect(card).toHaveTextContent("Rated 5.0 out of 5 from 17 reviews");
     expect(card).toHaveTextContent("2 bedrooms");
-    expect(card).toHaveTextContent("5 guests");
-    expect(within(card!).getByRole("img", { name: "Gion Machiya House" })).toHaveAttribute(
+    expect(card).toHaveTextContent("6 guests");
+    expect(within(card!).getByRole("img", { name: "St. Lucia 802" })).toHaveAttribute(
       "src",
-      expect.stringContaining("images.unsplash.com"),
+      "https://images.test/640x417/st-lucia-802-us-destin-bc-2478298-0.jpg",
     );
   });
 
-  it("uses the backend's spelling of the location in the heading", async () => {
+  it("marks a property without reviews as New and leaves out a missing guest count", async () => {
     mockPropertiesApi();
-    renderTiles({ location: "coxs" });
+    renderTiles({ location: "Destin", totalTiles: 1 });
+    const [card] = await cards();
 
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Stays in Coxs");
-    await cards();
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Stays in Cox's Bazar");
+    expect(card).toHaveTextContent("New — no reviews yet");
+    expect(card).not.toHaveTextContent(/Rated/);
+    expect(card).toHaveTextContent("1 bedroom");
+    expect(card).not.toHaveTextContent(/guest/);
   });
 
-  it("capitalizes a typed location that spans several places", async () => {
+  it("uses the service's name for the place in the heading", async () => {
     mockPropertiesApi();
-    renderTiles({ location: "bangladesh" });
+    renderTiles({ location: "DESTIN" });
+
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Stays in DESTIN");
     await cards();
-    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Stays in Bangladesh");
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("Stays in Destin");
   });
 
-  it("falls back to the generated image when a photo fails to load", async () => {
+  it("shows a placeholder when a photo fails to load", async () => {
     mockPropertiesApi();
-    renderTiles({ location: "Kyoto", totalTiles: 1 });
+    renderTiles({ location: "Destin", totalTiles: 1 });
     const image = within((await cards())[0]!).getByRole("img");
 
     fireEvent.error(image);
 
-    expect(image).toHaveAttribute("src", "/api/properties/p26/image");
+    expect(image).toHaveAttribute("src", PROPERTY_PLACEHOLDER_IMAGE);
   });
 });
 
@@ -131,7 +136,7 @@ describe("PropertyTilesSection — empty and error states", () => {
     expect(alert).toHaveTextContent("The property service is unavailable (simulated).");
 
     await user.click(within(alert).getByRole("button", { name: "Try again" }));
-    expect(await cards()).toHaveLength(5);
+    expect(await cards()).toHaveLength(8);
   });
 });
 
@@ -139,11 +144,11 @@ describe("PropertyTilesSection — views", () => {
   it("Row View: a grid whose columns come from Tiles Per Row", async () => {
     mockPropertiesApi();
     const { container } = renderTiles({ viewType: "row", tilesPerRow: 3 });
-    expect(await cards()).toHaveLength(5);
+    expect(await cards()).toHaveLength(8);
 
     const grid = container.querySelector<HTMLElement>('[data-view="row"]')!;
     expect(grid.tagName).toBe("UL");
-    expect(within(grid).getAllByRole("article")).toHaveLength(5);
+    expect(within(grid).getAllByRole("article")).toHaveLength(8);
     expect(grid.style.getPropertyValue("--cols-xl")).toBe("3");
     expect(grid.style.getPropertyValue("--cols-lg")).toBe("3");
     expect(grid.style.getPropertyValue("--cols-md")).toBe("2");
@@ -168,7 +173,7 @@ describe("PropertyTilesSection — views", () => {
 
     const carousel = screen.getByRole("region", { name: "Properties" });
     expect(carousel).toHaveAttribute("aria-roledescription", "carousel");
-    expect(within(carousel).getAllByRole("group")[0]).toHaveAttribute("aria-label", "1 of 5");
+    expect(within(carousel).getAllByRole("group")[0]).toHaveAttribute("aria-label", "1 of 8");
 
     const track = within(carousel).getByRole("list", { name: /Property slides/ });
     const scrollBy = vi.fn();

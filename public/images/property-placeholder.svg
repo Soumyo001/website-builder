@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 417" role="img" aria-label="No photo available">
+  <rect width="640" height="417" fill="#eef2f1"/>
+  <path d="M320 150 L400 215 V290 H240 V215 Z" fill="none" stroke="#9fb3ad" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="302" y="240" width="36" height="50" rx="3" fill="#9fb3ad"/>
+  <text x="320" y="340" font-family="system-ui, sans-serif" font-size="22" fill="#7a8f89" text-anchor="middle">No photo available</text>
+</svg>
