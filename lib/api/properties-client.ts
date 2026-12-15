@@ -47,7 +47,7 @@ async function readErrorMessage(response: Response): Promise<string> {
     const parsed = apiErrorSchema.safeParse(await response.json());
     if (parsed.success) return parsed.data.error;
   } catch {
-    // Non-JSON error body — fall through to a generic message.
+    // Non-JSON error body: fall through to a generic message.
   }
   return `Request failed with status ${response.status}`;
 }

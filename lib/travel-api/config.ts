@@ -37,7 +37,7 @@ const withoutTrailingSlash = (url: string) => url.replace(/\/+$/, "");
 export function readTravelApiConfig(env: Record<string, string | undefined> = process.env): TravelApiConfig {
   const parsed = envSchema.safeParse(env);
   if (!parsed.success) {
-    // Names only — never echo the values.
+    // Names only, never the values.
     const names = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0])))];
     throw new TravelApiConfigError(
       `Missing or invalid environment variables: ${names.join(", ")}. Copy .env.example to .env.local and fill them in.`,

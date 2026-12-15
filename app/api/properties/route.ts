@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   const parsed = querySchema.safeParse(params);
   if (!parsed.success) {
     const message = parsed.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
-    return errorResponse(`Invalid query — ${message}`, 400);
+    return errorResponse(`Invalid query: ${message}`, 400);
   }
 
   const { location, sort, limit, simulate } = parsed.data;

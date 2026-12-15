@@ -40,7 +40,7 @@ function DisabledPlaceholderSelect({ label }: { label: string }) {
 }
 
 /**
- * "Property Listing Preferences" — the settings form of a Property Tiles section.
+ * "Property Listing Preferences": the settings form of a Property Tiles section.
  * Opens automatically when the section is dropped, and from the toolbar's Edit settings.
  */
 export function PropertyTilesSettingsDialog({

@@ -28,7 +28,7 @@ function Rating({ property }: { property: Property }) {
   if (property.rating === null) {
     return (
       <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-        New<span className="sr-only"> — no reviews yet</span>
+        New<span className="sr-only"> (no reviews yet) </span>
       </span>
     );
   }
@@ -111,7 +111,7 @@ export function PropertyTile({ property, className }: { property: Property; clas
   );
 }
 
-/** Horizontal row: List View — image beside the details. */
+/** Horizontal row: List View: image beside the details. */
 export function PropertyListItem({ property }: { property: Property }) {
   return (
     <article className="group flex overflow-hidden rounded-xl border bg-card shadow-xs">

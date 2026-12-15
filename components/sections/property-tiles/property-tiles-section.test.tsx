@@ -32,8 +32,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// Data: trimmed real TravelAPI responses — "Destin" (12 properties) and "Dhaka" (8); anything else is unknown.
-describe("PropertyTilesSection — data", () => {
+// Data: trimmed real TravelAPI responses: "Destin" (12 properties) and "Dhaka" (8); anything else is unknown.
+describe("PropertyTilesSection: data", () => {
   it("shows a loading state, then the matching properties", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Dhaka" });
@@ -82,7 +82,7 @@ describe("PropertyTilesSection — data", () => {
     renderTiles({ location: "Destin", totalTiles: 1 });
     const [card] = await cards();
 
-    expect(card).toHaveTextContent("New — no reviews yet");
+    expect(card).toHaveTextContent("New (no reviews yet)");
     expect(card).not.toHaveTextContent(/Rated/);
     expect(card).toHaveTextContent("1 bedroom");
     expect(card).not.toHaveTextContent(/guest/);
@@ -108,7 +108,7 @@ describe("PropertyTilesSection — data", () => {
   });
 });
 
-describe("PropertyTilesSection — empty and error states", () => {
+describe("PropertyTilesSection: empty and error states", () => {
   it("shows an empty state when nothing matches", async () => {
     mockPropertiesApi();
     renderTiles({ location: "atlantis" });
@@ -140,7 +140,7 @@ describe("PropertyTilesSection — empty and error states", () => {
   });
 });
 
-describe("PropertyTilesSection — views", () => {
+describe("PropertyTilesSection: views", () => {
   it("Row View: a grid whose columns come from Tiles Per Row", async () => {
     mockPropertiesApi();
     const { container } = renderTiles({ viewType: "row", tilesPerRow: 3 });
@@ -201,7 +201,7 @@ describe("PropertyTilesSection — views", () => {
   });
 });
 
-describe("PropertyTilesSection — editor vs preview", () => {
+describe("PropertyTilesSection: editor vs preview", () => {
   it("shows the applied preferences only in the editor", async () => {
     mockPropertiesApi();
     const { unmount } = renderTiles({ sort: "rating-desc" }, "editor");

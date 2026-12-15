@@ -109,7 +109,7 @@ export function SliderView({ properties, tilesPerRow }: ViewProps) {
         ref={trackRef}
         data-view="slider"
         tabIndex={0}
-        aria-label="Property slides — scroll horizontally"
+        aria-label="Property slides, scroll horizontally"
         onScroll={updateEdges}
         style={responsiveColumnsStyle(tilesPerRow)}
         className={cn(

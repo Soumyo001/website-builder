@@ -47,7 +47,7 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.21 0.02 260);
 
-  /* Teal / green — primary actions, e.g. the selected view type */
+  /* Teal / green: primary actions, e.g. the selected view type */
   --primary: oklch(0.72 0.15 165);
   --primary-foreground: oklch(1 0 0);
 
@@ -62,7 +62,7 @@
   --input: oklch(0.92 0.004 260);
   --ring: oklch(0.72 0.15 165);
 
-  /* Navy — the Search Bar's button */
+  /* Navy: the Search Bar's button */
   --navy: oklch(0.37 0.19 265);
   --navy-foreground: oklch(1 0 0);
 

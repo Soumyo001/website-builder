@@ -117,7 +117,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
 
   updateSettings: (id, type, settings) =>
     set((state) => ({
-      // Only the section with this id (and matching type) changes — other sections,
+      // Only the section with this id (and matching type) changes. other sections,
       // including other sections of the same type, keep their own settings.
       sections: state.sections.map((s) =>
         s.id === id && s.type === type ? buildSection(type, s.id, s.hidden, settings) : s,

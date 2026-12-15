@@ -6,7 +6,7 @@ import type { PageLayout, Section, SectionType } from "@/lib/types/section";
 export const LAYOUT_STORAGE_KEY = "website-builder:layout";
 export const LAYOUT_VERSION = 1;
 
-/** Envelope check only — each section's settings are validated by its own registry schema. */
+/** Envelope check only. Each section's settings are validated by its own registry schema. */
 const storedSectionSchema = z.object({
   id: z.string().min(1),
   type: z.string(),

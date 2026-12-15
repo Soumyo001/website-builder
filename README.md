@@ -9,7 +9,7 @@ Requires Node.js 22+ (developed on Node 24).
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in the TravelAPI settings (ask the instructor)
+cp .env.example .env.local   # then fill in the TravelAPI settings
 npm run dev                  # http://localhost:3000
 ```
 
@@ -26,14 +26,14 @@ npm run dev                  # http://localhost:3000
 
 | Concern | Choice | Why |
 |---|---|---|
-| Framework | Next.js (App Router) + TypeScript (strict, plus `noUncheckedIndexedAccess`, `noImplicitReturns`, etc.) | Required. A Route Handler calls the TravelAPI on the server. |
+| Framework | Next.js (App Router) + TypeScript (strict, plus `noUncheckedIndexedAccess`, `noImplicitReturns`, etc.) | Pages and the server-side Route Handler that calls the TravelAPI live in one project. |
 | Drag and drop | `@dnd-kit/core`, `@dnd-kit/sortable` | One `DndContext` covers both panel → canvas drops and in-canvas sorting. Keyboard and touch sensors plus screen-reader announcements are built in. `react-beautiful-dnd` is deprecated, and native HTML5 DnD has no touch or keyboard support. |
 | State management | Zustand | Minimal global store without a provider. Selector subscriptions avoid re-rendering the whole canvas, and actions are plain functions that are easy to unit test. |
 | Server state | TanStack Query | Loading, error and empty states for property data, request caching keyed by section settings, manual retry. |
 | Forms & validation | react-hook-form + Zod | One schema is the source of truth for validation and inferred types. `isValid` drives the disabled state of Apply. |
 | Styling | Tailwind CSS v4, shadcn/ui (`base-nova` style, built on Base UI primitives), lucide-react icons | Fast, consistent styling. Base UI's Dialog gives an accessible modal (focus trap, Esc, aria). The component source lives in the repo. |
 | Testing | Vitest, React Testing Library, jsdom; Playwright | Vitest is fast and ESM-native, with a Jest-compatible API, and compiles TSX natively, so `@vitejs/plugin-react` isn't needed (it also conflicts with the Babel version that shadcn's CLI depends on). RTL tests behaviour the way a user experiences it. Playwright covers what jsdom can't: real mouse drag and drop, real layout (grid columns, canvas widths) and a real page refresh. See [Testing](#testing). |
-| Property data | Company TravelAPI, called by the Route Handler `/api/properties` | Replaces the assignment's mock-data rule, as approved by the instructor. See [Property data](#property-data-travelapi). |
+| Property data | Company TravelAPI, called by the Route Handler `/api/properties` | Real listings instead of seeded mock data, as agreed in advance. See [Property data](#property-data-travelapi). |
 | Persistence | Browser `localStorage` (key `website-builder:layout`) | See [Save, reload and Preview](#save-reload-and-preview). |
 
 > ESLint is pinned to v9 because `eslint-config-next` 16's plugins don't support ESLint 10 yet.
@@ -49,7 +49,7 @@ interface SectionSettingsMap {
 }
 
 type Section = { id: string; type: SectionType; hidden: boolean; settings: SectionSettingsMap[type] };
-// (a discriminated union on `type` — checking the type narrows the settings)
+// (a discriminated union on `type`: checking the type narrows the settings)
 
 interface PageLayout { version: 1; savedAt: string; sections: Section[] } // array order = page order
 ```
@@ -79,9 +79,8 @@ create `components/sections/<new-type>/` (schema, renderer, definition), add one
 
 ## Property data (TravelAPI)
 
-> The instructor approved replacing the assignment's mock-data rule with the company TravelAPI.
-> Every other requirement is unchanged. API addresses are kept out of this README on purpose:
-> they live in `.env.local` (see `.env.example`).
+> Property data comes from the TravelAPI.
+> advance. The API addresses are not in this README: they live in `.env.local` (see `.env.example`).
 
 The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`, which returns
 `{ place, items, total }`. The route does the rest on the server, because the TravelAPI needs an
@@ -115,7 +114,7 @@ The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`
 
 ## Save, reload and Preview
 
-**Why `localStorage`:** the assignment is frontend-focused and has no user accounts, so the page only
+**Why `localStorage`:** the app is frontend-focused and has no user accounts, so the page only
 needs to survive a refresh in the same browser. `localStorage` does that with no backend, no
 sign-in and no extra dependency, and a whole page is only a few KB (well under the ~5 MB limit).
 The trade-off: the page lives in one browser on one device and is not shared. A real product would
