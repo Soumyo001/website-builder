@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createDefaultPropertyTilesSettings,
+  formatLocationLabel,
   isPropertyTilesConfigured,
   propertyTilesFormSchema,
   propertyTilesSettingsSchema,
@@ -49,5 +50,13 @@ describe("property tiles schemas", () => {
     expect(sortLabel("price-desc")).toBe("Price: High to Low");
     expect(sortLabel("rating-desc")).toBe("Rating");
     expect(sortLabel(null)).toBeNull();
+  });
+
+  it("capitalizes typed locations for display without changing other letters", () => {
+    expect(formatLocationLabel("dhaka")).toBe("Dhaka");
+    expect(formatLocationLabel("  cox's   bazar ")).toBe("Cox's Bazar");
+    expect(formatLocationLabel("sylhet-sunamganj")).toBe("Sylhet-Sunamganj");
+    expect(formatLocationLabel("McLean")).toBe("McLean");
+    expect(formatLocationLabel("belém")).toBe("Belém");
   });
 });

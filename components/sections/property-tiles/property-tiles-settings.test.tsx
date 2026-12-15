@@ -1,10 +1,12 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorDashboard } from "@/components/editor/editor-dashboard";
 import { createSection } from "@/lib/registry/section-registry";
 import { initialEditorState, useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
+import { mockPropertiesApi } from "@/test/mock-properties-api";
+import { renderWithProviders } from "@/test/render";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -19,7 +21,7 @@ function tilesSettings(index = 0) {
 function setup(sections: Section[] = []) {
   useEditorStore.getState().loadLayout(sections, null);
   const user = userEvent.setup();
-  render(<EditorDashboard />);
+  renderWithProviders(<EditorDashboard />);
   return user;
 }
 
@@ -44,6 +46,11 @@ async function fillNumber(user: User, field: HTMLElement, value: string) {
 
 beforeEach(() => {
   useEditorStore.setState(initialEditorState);
+  mockPropertiesApi();
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("Property Listing Preferences", () => {

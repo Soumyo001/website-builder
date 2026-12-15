@@ -79,6 +79,13 @@ export function viewTypeLabel(viewType: ViewType): string {
   return VIEW_TYPES.find((option) => option.value === viewType)?.label ?? viewType;
 }
 
+export function formatLocationLabel(location: string): string {
+  return location
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/(^|[\s-])(\p{Ll})/gu, (_match, separator: string, letter: string) => separator + letter.toUpperCase());
+}
+
 export function isPropertyTilesConfigured(settings: PropertyTilesSettings): boolean {
   return settings.location.trim().length > 0;
 }
