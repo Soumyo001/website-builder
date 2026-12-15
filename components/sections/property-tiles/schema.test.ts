@@ -45,7 +45,7 @@ describe("property tiles schemas", () => {
     expect(result.error?.issues[0]?.message).toBe(message);
   });
 
-  it("labels sort options as in the reference", () => {
+  it("has a readable label for every sort option", () => {
     expect(sortLabel("price-asc")).toBe("Price: Low to High");
     expect(sortLabel("price-desc")).toBe("Price: High to Low");
     expect(sortLabel("rating-desc")).toBe("Rating");

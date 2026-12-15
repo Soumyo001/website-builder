@@ -25,7 +25,7 @@ function Field({ id, label, icon, children }: { id: string; label: string; icon:
 const controlClasses = "w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground";
 
 /**
- * Location / date / guests search bar with a Search button (matches the reference).
+ * Location / date / guests search bar with a Search button.
  * In the editor the fields are inert so clicks select the section instead of focusing inputs.
  */
 export function SearchBarSection({ section, mode }: SectionRendererProps<"search-bar">) {
@@ -38,7 +38,7 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const location = String(data.get("location") ?? "").trim();
-    // There is no real search backend in this assignment; acknowledge the query instead.
+    // There is no search backend yet; acknowledge the query instead.
     setMessage(location ? `Searching stays in ${location}…` : "Enter a location to search.");
   }
 

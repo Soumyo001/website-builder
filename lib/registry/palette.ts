@@ -34,7 +34,7 @@ export interface PaletteGroup {
   defaultOpen: boolean;
 }
 
-/** Group order and labels follow the reference screenshots. */
+/** Group order and labels for the Add Element panel. */ 
 export const PALETTE_GROUPS: readonly PaletteGroup[] = [
   { id: "basic", label: "Basic", defaultOpen: true },
   { id: "layout", label: "Layout", defaultOpen: true },
@@ -54,7 +54,7 @@ export type PaletteItem =
       sectionType: SectionType;
     }
   | {
-      /** Shown for visual parity with the reference; not draggable. */
+      /** Shown as "coming soon"; not draggable. */     
       kind: "placeholder";
       key: string;
       label: string;
@@ -64,7 +64,7 @@ export type PaletteItem =
 
 type PlaceholderSpec = { label: string; icon: IconComponent; order: number };
 
-/** Out-of-scope elements from the reference, rendered disabled ("coming soon"). */
+/** Elements that aren't available yet, rendered disabled ("coming soon"). */
 const PLACEHOLDERS: Record<PaletteGroupId, PlaceholderSpec[]> = {
   basic: [
     { label: "Text", icon: Type, order: 10 },

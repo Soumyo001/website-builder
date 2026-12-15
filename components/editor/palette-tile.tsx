@@ -5,13 +5,13 @@ import { cn } from "@/lib/utils";
 type PaletteTileProps = ComponentProps<"div"> & {
   label: string;
   icon: IconComponent;
-  /** Out-of-scope element: shown for parity with the reference, not draggable. */
+  /** Unavailable element: shown as "coming soon", not draggable. */
   disabled?: boolean;
 };
 
 /**
- * Icon box + label, as in the reference Add Element panel.
- * Accepts extra props and a ref so Step 3 can attach drag handlers to it.
+ * Icon box + label, used in the Add Element panel.
+ * Accepts extra props and a ref.
  */
 export function PaletteTile({ label, icon: Icon, disabled = false, className, ...props }: PaletteTileProps) {
   return (

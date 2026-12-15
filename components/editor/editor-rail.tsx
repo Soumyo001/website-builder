@@ -3,7 +3,7 @@
 import { CirclePlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-/** Narrow icon strip on the far left (as in the reference); toggles the Add Element panel. */
+/** Narrow icon strip on the far left; toggles the Add Element panel. */
 export function EditorRail({ panelOpen, onTogglePanel }: { panelOpen: boolean; onTogglePanel: () => void }) {
   return (
     <nav aria-label="Editor tools" className="flex w-12 shrink-0 flex-col items-center gap-1 border-r bg-panel py-2">

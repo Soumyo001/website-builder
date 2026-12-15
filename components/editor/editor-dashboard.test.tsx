@@ -71,7 +71,7 @@ describe("Add Element panel", () => {
     }
   });
 
-  it("marks out-of-scope elements as disabled", () => {
+  it("marks unavailable elements as disabled", () => {
     render(<EditorDashboard />);
     expect(within(getPanel()).getByTitle("Text (coming soon)")).toHaveAttribute("aria-disabled", "true");
     expect(within(getPanel()).getByTitle("Property Tiles")).not.toHaveAttribute("aria-disabled", "true");

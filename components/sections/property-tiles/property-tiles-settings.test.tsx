@@ -62,7 +62,7 @@ describe("Property Listing Preferences", () => {
     expect(within(dialog()).getByText("Refine your property search by selecting your preferred features.")).toBeInTheDocument();
   });
 
-  it("has the required fields, with the reference defaults", async () => {
+  it("has the required fields, with sensible defaults", async () => {
     const user = setup([createSection("property-tiles")]);
     const modal = await openFor(user, frames()[0]!);
 
@@ -82,7 +82,7 @@ describe("Property Listing Preferences", () => {
     expect(within(modal).getByRole("button", { name: "Close" })).toBeEnabled();
   });
 
-  it("shows the out-of-scope controls as disabled placeholders", async () => {
+  it("shows the unavailable controls as disabled placeholders", async () => {
     const user = setup([createSection("property-tiles")]);
     const modal = await openFor(user, frames()[0]!);
 

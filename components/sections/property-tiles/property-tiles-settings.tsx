@@ -19,7 +19,7 @@ import {
   sortOptionSchema,
 } from "./schema";
 
-const OUT_OF_SCOPE_HINT = "Not available in this version";
+const UNAVAILABLE_HINT = "Not available in this version";
 
 /** The select's "" option means "no sort"; anything else must be a known sort value. */
 function toSort(value: unknown) {
@@ -27,12 +27,12 @@ function toSort(value: unknown) {
   return parsed.success ? parsed.data : null;
 }
 
-/** A disabled placeholder for a reference-modal field that is out of scope for this assignment. */
+/** A disabled placeholder for a field that isn't available yet. */
 function DisabledPlaceholderSelect({ label }: { label: string }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label className="text-muted-foreground">{label}</Label>
-      <NativeSelect disabled aria-label={label} title={OUT_OF_SCOPE_HINT} defaultValue="">
+      <NativeSelect disabled aria-label={label} title={UNAVAILABLE_HINT} defaultValue="">
         <option value="">Select options</option>
       </NativeSelect>
     </div>
@@ -71,7 +71,7 @@ export function PropertyTilesSettingsDialog({
       canApply={isValid}
       className="max-w-xl"
     >
-      {/* "With AI" is out of scope: shown for parity with the reference, but disabled. */}
+      {/* "With AI" isn't available yet: shown, but disabled. */}
       <div role="tablist" aria-label="Search mode" className="flex gap-1 border-b">
         <button
           type="button"
@@ -86,7 +86,7 @@ export function PropertyTilesSettingsDialog({
           role="tab"
           aria-selected="false"
           disabled
-          title={OUT_OF_SCOPE_HINT}
+          title={UNAVAILABLE_HINT}
           className="flex items-center gap-1 px-3 pb-2 text-sm text-muted-foreground disabled:cursor-not-allowed disabled:opacity-60"
         >
           With AI <Sparkles className="size-3.5" />
@@ -112,7 +112,7 @@ export function PropertyTilesSettingsDialog({
             <button
               type="button"
               disabled
-              title={OUT_OF_SCOPE_HINT}
+              title={UNAVAILABLE_HINT}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50"
             >
               <PencilLine className="size-4" />
