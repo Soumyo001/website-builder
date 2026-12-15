@@ -11,7 +11,7 @@ type PaletteTileProps = ComponentProps<"div"> & {
 
 /**
  * Icon box + label, used in the Add Element panel.
- * Accepts extra props and a ref.
+ * Accepts extra props (including a ref) so the draggable wrapper can attach drag handlers to it.
  */
 export function PaletteTile({ label, icon: Icon, disabled = false, className, ...props }: PaletteTileProps) {
   return (

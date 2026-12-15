@@ -10,11 +10,17 @@ Requires Node.js 22+ (developed on Node 24).
 ```bash
 npm install
 cp .env.example .env.local   # then fill in the TravelAPI settings (ask the instructor)
-npm run dev        # http://localhost:3000
-npm run typecheck  # strict TypeScript check
-npm run lint
-npm test           # Vitest + React Testing Library
+npm run dev                  # http://localhost:3000
 ```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server on http://localhost:3000 (the editor; Preview is at `/preview`) |
+| `npm run build` / `npm start` | Production build / serve it |
+| `npm run typecheck` | Strict TypeScript check |
+| `npm run lint` | ESLint |
+| `npm test` | Unit and component tests (Vitest + React Testing Library) |
+| `npm run test:e2e` | End-to-end tests in a real browser (Playwright). First time only: `npx playwright install chromium` |
 
 ## Technology choices
 
@@ -26,7 +32,7 @@ npm test           # Vitest + React Testing Library
 | Server state | TanStack Query | Loading, error and empty states for property data, request caching keyed by section settings, manual retry. |
 | Forms & validation | react-hook-form + Zod | One schema is the source of truth for validation and inferred types. `isValid` drives the disabled state of Apply. |
 | Styling | Tailwind CSS v4, shadcn/ui (`base-nova` style, built on Base UI primitives), lucide-react icons | Fast, consistent styling. Base UI's Dialog gives an accessible modal (focus trap, Esc, aria). The component source lives in the repo. |
-| Testing | Vitest, React Testing Library, jsdom | Fast and ESM-native, with a Jest-compatible API. RTL tests behaviour the way a user experiences it. Vitest compiles TSX natively, so `@vitejs/plugin-react` isn't needed (it also conflicts with the Babel version that shadcn's CLI depends on). |
+| Testing | Vitest, React Testing Library, jsdom; Playwright | Vitest is fast and ESM-native, with a Jest-compatible API, and compiles TSX natively, so `@vitejs/plugin-react` isn't needed (it also conflicts with the Babel version that shadcn's CLI depends on). RTL tests behaviour the way a user experiences it. Playwright covers what jsdom can't: real mouse drag and drop, real layout (grid columns, canvas widths) and a real page refresh. See [Testing](#testing). |
 | Property data | Company TravelAPI, called by the Route Handler `/api/properties` | Replaces the assignment's mock-data rule, as approved by the instructor. See [Property data](#property-data-travelapi). |
 | Persistence | Browser `localStorage` (key `website-builder:layout`) | See [Save, reload and Preview](#save-reload-and-preview). |
 
@@ -52,6 +58,7 @@ interface PageLayout { version: 1; savedAt: string; sections: Section[] } // arr
 - **Settings live on the section.** Two Property Tiles sections each own their own settings object, so updating one can never affect the other.
 - **Validation:** each section type's settings are described by a Zod schema (`components/sections/<type>/schema.ts`), which provides both the TypeScript type (`z.infer`) and runtime validation when loading a saved layout.
 - **Property Tiles:** `location: ""` means "not configured yet" (dropped, but the preferences form hasn't been applied). `sort: null` means no sort selected. Tiles Per Row is 1–6 and Total Tiles is 1–24.
+- **Property data** has its own contract in `lib/types/property.ts`: `Property` (id, title, location, country, type, price, rating, reviewCount, image, bedrooms, guests; the last five can be `null` when the service doesn't provide them) and `PropertiesResponse` (`{ place, items, total }`). The browser validates every response against these Zod schemas.
 
 ### Section registry (extensibility)
 
@@ -130,4 +137,97 @@ send the same JSON to an API and database instead. Only `lib/persistence/layout-
 
 ## Architecture
 
-_Documented as the project grows._
+### Project structure
+
+```
+app/
+  page.tsx                  Editor route (/)
+  preview/page.tsx          Preview route (/preview)
+  api/properties/route.ts   Property data endpoint (calls the TravelAPI on the server)
+  providers.tsx             TanStack Query client
+components/
+  editor/                   Dashboard: top bar, device switch, save status, rail, Add Element panel,
+                            canvas, drag-and-drop provider, section frame + toolbar, settings dialog host
+  sections/<type>/          One folder per section type: schema, renderer, settings form, registry definition
+    hero-banner/  search-bar/  property-tiles/ (+ cards, Row/Slider/List views, loading/empty/error states)
+  settings/                 Shared settings-dialog shell and form field
+  preview/                  The visitor-facing page
+  ui/                       Base UI / shadcn primitives (button, dialog, input, label, select)
+lib/
+  types/                    Data model: sections and properties (Zod schemas + types)
+  registry/                 Section registry and Add Element palette (groups, order, placeholders)
+  store/                    Editor state (Zustand): sections, selection, open dialog, device, saved/dirty
+  editor/                   Drag-and-drop ids and data, adding sections, device widths, save/load hooks
+  persistence/              Save and load the page layout (localStorage)
+  travel-api/               TravelAPI client, response → Property mapping, caching, sorting
+  api/                      Browser client for /api/properties
+e2e/                        Playwright tests of the full editor workflow
+test/                       Test setup, helpers and fixtures (trimmed real TravelAPI responses)
+```
+
+### Responsibilities
+
+| Area | Where | Notes |
+|---|---|---|
+| Dashboard and top toolbar | `components/editor/editor-dashboard.tsx`, `top-bar.tsx`, `device-switcher.tsx`, `save-status.tsx` | The shell only lays things out; state lives in the store |
+| Add Element panel and element registry | `components/editor/add-element-panel.tsx`, `palette-group.tsx`, `lib/registry/` | The panel is built from the registry; elements that aren't available yet are shown disabled |
+| Canvas and drag and drop | `components/editor/editor-dnd-provider.tsx`, `canvas.tsx`, `section-frame.tsx`, `lib/editor/dnd.ts` | One `DndContext` handles both "palette → canvas" and "reorder within the canvas" |
+| Section toolbar | `components/editor/section-toolbar.tsx` | Edit settings, Move up/down, Duplicate, Hide/Show, Delete; each calls one store action |
+| Reusable section components | `components/sections/<type>/` | Each renderer takes `{ section, mode }` and has no knowledge of the editor |
+| Settings modals and validation | `components/settings/`, `components/sections/<type>/*-settings.tsx`, `schema.ts` | react-hook-form + the section's Zod schema; Apply saves to that one section |
+| Property data access | `app/api/properties/route.ts`, `lib/travel-api/`, `lib/api/properties-client.ts`, `use-properties.ts` | Server: TravelAPI → `Property`. Browser: TanStack Query, keyed by the section's settings |
+| Save/load and Preview | `lib/persistence/`, `lib/editor/use-save-layout.ts`, `use-saved-layout.ts`, `components/preview/` | Preview uses the same registry renderers in `"preview"` mode |
+
+### How the pieces fit together
+
+- **One source of truth.** The Zustand store holds the page (`sections`, in order) plus editor-only
+  state (selection, which settings dialog is open, device, saved/dirty). Every user action is a store
+  action (`insertSection`, `reorderSections`, `moveSection`, `duplicateSection`, `toggleHidden`,
+  `removeSection`, `updateSettings`), so the UI components stay thin and the rules are unit tested once.
+- **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
+  `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
+  position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings
+  dialog opens right away; that is how Property Tiles opens its preferences modal.
+- **Settings.** `SettingsDialogHost` finds the section being edited (`settingsSectionId` in the store),
+  looks up its `SettingsDialog` in the registry and renders it with that section's current settings.
+  Apply calls `updateSettings(id, …)`, which replaces the settings of that section only.
+- **Property Tiles data.** A configured section calls `useProperties({ location, sort, limit })`. The
+  query key is built from those values, so sections with identical settings share a request and any
+  change refetches automatically. The section then shows the loading, empty, error or result state,
+  and renders the chosen view.
+- **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
+  Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
+  queries against the window, so the editor shows the real tablet and mobile layouts even on a
+  desktop screen. The Preview root is a container too, so the same rules apply to visitors.
+- **Editor vs. Preview.** In the editor each section is wrapped in `SectionFrame` (selection outline,
+  label, toolbar, drag handle) and rendered with `mode: "editor"`, which keeps form fields inert and
+  shows editor-only hints. Preview renders the same components with `mode: "preview"` and no frame.
+- **Safety.** User-entered links and image URLs go through `lib/safe-url.ts`, which only allows
+  http(s), app-relative paths and anchors (no `javascript:` URLs).
+
+## Testing
+
+```bash
+npm test            # unit and component tests (Vitest, React Testing Library, jsdom)
+npm run test:e2e    # the full editor workflow in Chromium (Playwright)
+```
+
+- **Unit and component tests** sit next to the code they test (`*.test.ts(x)`): the store, registry,
+  persistence, drag-and-drop helpers, each section and its settings form (including every validation
+  rule), the toolbar, save/reload, Preview, the TravelAPI client and mapping, the cache, and the
+  `/api/properties` route.
+- **End-to-end tests** (`e2e/user-flow.spec.ts`) drive a real browser with the mouse: drag Property
+  Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
+  dragging, duplicate, move, hide/show and delete, save and refresh, check Preview, and switch device
+  sizes. A second test drags in a Hero Banner and Search Bar and edits the hero. `npm run test:e2e`
+  starts `npm run dev` itself, or reuses one already running on port 3000.
+- **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
+  responses in `test/fixtures/travel-api/`, converted by the same code the server uses.
+
+## Known limitations
+
+- The saved page lives in one browser's `localStorage`; it isn't shared between devices or users.
+- The TravelAPI returns at most 24 properties per place and has no sorting or paging, so sorting
+  applies to those 24. Some places have no slug in the service and show "No properties found".
+- The property cache is in the server's memory, so each server instance has its own.
+- The Search Bar section is presentational: it acknowledges a search but has no search results page.
