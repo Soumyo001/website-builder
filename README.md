@@ -27,7 +27,7 @@ npm test           # Vitest + React Testing Library
 | Styling | Tailwind CSS v4, shadcn/ui (`base-nova` style, built on Base UI primitives), lucide-react icons | Fast, consistent styling. Base UI's Dialog gives an accessible modal (focus trap, Esc, aria). The component source lives in the repo. |
 | Testing | Vitest, React Testing Library, jsdom | Fast and ESM-native, with a Jest-compatible API. RTL tests behaviour the way a user experiences it. Vitest compiles TSX natively, so `@vitejs/plugin-react` isn't needed (it also conflicts with the Babel version that shadcn's CLI depends on). |
 | Mock data | Next.js Route Handler `/api/properties` with ~30 seeded properties | No real or third-party API. Supports location filtering, sorting and limiting. |
-| Persistence | _Documented in Step 9_ | |
+| Persistence | Browser `localStorage` (key `website-builder:layout`) | See [Save, reload and Preview](#save-reload-and-preview). |
 
 > ESLint is pinned to v9 because `eslint-config-next` 16's plugins don't support ESLint 10 yet.
 
@@ -68,6 +68,28 @@ The registry's type is a mapped type over `SectionType`, so forgetting a definit
 The dashboard, canvas and persistence code only talk to the registry. **To add a new section type:**
 create `components/sections/<new-type>/` (schema, renderer, definition), add one key to
 `SectionSettingsMap`, and add one line to the registry. No dashboard or canvas changes needed.
+
+## Save, reload and Preview
+
+**Why `localStorage`:** the assignment is frontend-focused and has no user accounts, so the page only
+needs to survive a refresh in the same browser. `localStorage` does that with no backend, no
+sign-in and no extra dependency, and a whole page is only a few KB (well under the ~5 MB limit).
+The trade-off: the page lives in one browser on one device and is not shared. A real product would
+send the same JSON to an API and database instead. Only `lib/persistence/layout-storage.ts` would change.
+
+- **Save** writes `{ version: 1, savedAt, sections }`. Each section keeps its type, id, settings,
+  hidden flag, and position (array order = page order).
+- **Load** happens once when the editor (or Preview) first opens. Every stored section is checked
+  against its type's Zod schema from the registry. Invalid or unknown sections are skipped one by
+  one, so a bad entry can't break the whole page. Storage is read after the first render, because
+  the server has no `localStorage` and reading it during render would cause a hydration mismatch.
+- **Unsaved changes:** the top bar shows "Unsaved changes" or "Saved at …". Refreshing or closing
+  the tab with unsaved changes makes the browser ask for confirmation.
+- **Preview** (`/preview`) renders each visible section with its registry `Renderer` in `"preview"`
+  mode. There is no Add Element panel, top bar, section toolbar, selection outline or editor-only hint,
+  and hidden sections are left out. A small floating **Back to editor** button returns to the editor.
+  Preview shows the page currently in memory, so edits can be checked before saving. Opened
+  directly or refreshed, it shows the saved page.
 
 ## Architecture
 

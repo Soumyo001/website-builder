@@ -1,6 +1,9 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useSavedLayout } from "@/lib/editor/use-saved-layout";
+import { useUnsavedChangesWarning } from "@/lib/editor/use-unsaved-changes-warning";
 import { useEditorStore } from "@/lib/store/editor-store";
 import { AddElementPanel } from "./add-element-panel";
 import { Canvas } from "./canvas";
@@ -10,10 +13,22 @@ import { EditorRail } from "./editor-rail";
 import { SettingsDialogHost } from "./settings-dialog-host";
 import { TopBar } from "./top-bar";
 
+/** Shown for the moment between the first render and reading the saved page from storage. */
+function CanvasLoading() {
+  return (
+    <div role="status" className="flex flex-1 items-center justify-center gap-2 p-10 text-sm text-muted-foreground">
+      <Loader2 aria-hidden className="size-4 animate-spin" />
+      Loading your page…
+    </div>
+  );
+}
+
 /** Editor shell: top bar, left rail + Add Element panel, and the canvas area. */
 export function EditorDashboard() {
   const [panelOpen, setPanelOpen] = useState(true);
   const selectSection = useEditorStore((state) => state.selectSection);
+  const hasLoaded = useSavedLayout();
+  useUnsavedChangesWarning();
 
   // Escape clears the selection (dnd-kit also uses Escape to cancel an active drag).
   useEffect(() => {
@@ -36,7 +51,7 @@ export function EditorDashboard() {
           {panelOpen && <AddElementPanel onClose={() => setPanelOpen(false)} />}
           <main className="min-w-0 flex-1 overflow-auto">
             <CanvasViewport>
-              <Canvas />
+              {hasLoaded ? <Canvas /> : <CanvasLoading />}
             </CanvasViewport>
           </main>
         </div>

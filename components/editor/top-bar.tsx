@@ -4,11 +4,13 @@ import { Blocks, Eye, Save } from "lucide-react";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useSaveLayout } from "@/lib/editor/use-save-layout";
+import { useEditorStore } from "@/lib/store/editor-store";
 import { DeviceSwitcher } from "./device-switcher";
 import { SaveStatus } from "./save-status";
 
 export function TopBar() {
   const { save, error } = useSaveLayout();
+  const hasLoaded = useEditorStore((state) => state.hasLoaded);
 
   return (
     <header className="flex h-12 shrink-0 items-center justify-between gap-4 border-b bg-panel px-3">
@@ -21,7 +23,7 @@ export function TopBar() {
 
       <div className="flex items-center gap-3">
         <SaveStatus error={error} />
-        <Button variant="outline" size="sm" onClick={save}>
+        <Button variant="outline" size="sm" onClick={save} disabled={!hasLoaded}>
           <Save />
           Save
         </Button>

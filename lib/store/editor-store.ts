@@ -15,6 +15,8 @@ export interface EditorState {
   /** True when there are changes that haven't been saved yet. */
   isDirty: boolean;
   lastSavedAt: string | null;
+  /** False until the saved page has been read from storage (or a page was loaded some other way). */
+  hasLoaded: boolean;
 }
 
 export interface EditorActions {
@@ -46,6 +48,7 @@ export const initialEditorState: EditorState = {
   device: "desktop",
   isDirty: false,
   lastSavedAt: null,
+  hasLoaded: false,
 };
 
 /** Returns a new array with the item at `from` moved to `to` (same semantics as dnd-kit's arrayMove). */
@@ -140,6 +143,7 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
       settingsSectionId: null,
       isDirty: false,
       lastSavedAt: savedAt,
+      hasLoaded: true,
     }),
 
   markSaved: (savedAt) => set({ isDirty: false, lastSavedAt: savedAt }),

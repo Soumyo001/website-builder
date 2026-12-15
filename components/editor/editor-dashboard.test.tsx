@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { LAYOUT_STORAGE_KEY } from "@/lib/persistence/layout-storage";
@@ -41,8 +41,8 @@ describe("top bar", () => {
 
   it("saves the layout to localStorage and reports it", async () => {
     const user = userEvent.setup();
-    useEditorStore.getState().insertSection(createSection("hero-banner"));
     render(<EditorDashboard />);
+    act(() => useEditorStore.getState().insertSection(createSection("hero-banner")));
     expect(screen.getByTestId("save-status")).toHaveTextContent("Unsaved changes");
 
     await user.click(screen.getByRole("button", { name: "Save" }));
