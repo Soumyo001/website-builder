@@ -207,4 +207,13 @@ test("Hero Banner and Search Bar can be dragged in and edited", async ({ page })
   await dialog.getByRole("textbox", { name: "Heading", exact: true }).fill("Welcome to Cox's Bazar");
   await dialog.getByRole("button", { name: "Apply" }).click();
   await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Welcome to Cox's Bazar");
+
+  // Undo and redo the edit, with the keyboard and with the top bar buttons.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(hero.getByRole("heading", { level: 1 })).not.toHaveText("Welcome to Cox's Bazar");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(hero.getByRole("heading", { level: 1 })).toHaveText("Welcome to Cox's Bazar");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).click(); // removes the Search Bar too
+  await expect(canvas.getByRole("group", { name: "Search Bar section" })).toHaveCount(0);
 });

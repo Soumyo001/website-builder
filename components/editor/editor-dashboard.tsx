@@ -3,6 +3,7 @@
 import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useSavedLayout } from "@/lib/editor/use-saved-layout";
+import { useHistoryShortcuts } from "@/lib/editor/use-history-shortcuts";
 import { useUnsavedChangesWarning } from "@/lib/editor/use-unsaved-changes-warning";
 import { useEditorStore } from "@/lib/store/editor-store";
 import { AddElementPanel } from "./add-element-panel";
@@ -29,6 +30,7 @@ export function EditorDashboard() {
   const selectSection = useEditorStore((state) => state.selectSection);
   const hasLoaded = useSavedLayout();
   useUnsavedChangesWarning();
+  useHistoryShortcuts();
 
   // Escape clears the selection (dnd-kit also uses Escape to cancel an active drag).
   useEffect(() => {

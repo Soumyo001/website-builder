@@ -188,6 +188,13 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   state (selection, which settings dialog is open, device, saved/dirty). Every user action is a store
   action (`insertSection`, `reorderSections`, `moveSection`, `duplicateSection`, `toggleHidden`,
   `removeSection`, `updateSettings`), so the UI components stay thin and the rules are unit tested once.
+- **Undo and redo.** Every page change goes through one `commit()` helper in the store, which keeps
+  the previous `sections` array (up to 100 steps). Undo and Redo switch between those versions;
+  selection, open dialogs and the device size are not part of the history. Section arrays are never
+  mutated, so the page counts as unsaved exactly when `sections` differs from the last saved array,
+  and undoing back to the saved page clears "Unsaved changes" again. Use the top bar buttons or
+  Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (⌘ on macOS). The shortcuts are ignored while typing in a field or
+  while a settings dialog is open, so text fields keep their normal undo.
 - **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
   `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
   position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings

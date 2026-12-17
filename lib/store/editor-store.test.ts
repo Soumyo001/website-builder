@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSection } from "@/lib/registry/section-registry";
-import { initialEditorState, useEditorStore } from "./editor-store";
+import { HISTORY_LIMIT, initialEditorState, useEditorStore } from "./editor-store";
 
 const store = () => useEditorStore.getState();
 const ids = () => store().sections.map((s) => s.id);
@@ -163,5 +163,114 @@ describe("editor store", () => {
   it("switches the device mode", () => {
     store().setDevice("mobile");
     expect(store().device).toBe("mobile");
+  });
+});
+
+describe("undo and redo", () => {
+  it("undoes and redoes every kind of page change", () => {
+    const a = createSection("hero-banner");
+    const b = createSection("property-tiles");
+    store().insertSection(a);
+    store().insertSection(b);
+    store().moveSection(b.id, "up");
+    store().toggleHidden(a.id);
+    store().updateSettings(b.id, "property-tiles", { ...b.settings, location: "Dhaka" });
+    store().duplicateSection(a.id);
+    store().reorderSections(b.id, a.id);
+    store().removeSection(a.id);
+    const final = store().sections;
+
+    const versions: string[] = [];
+    while (store().past.length > 0) {
+      versions.push(JSON.stringify(store().sections));
+      store().undo();
+    }
+    expect(store().sections).toEqual([]); // back to the empty page
+    expect(versions).toHaveLength(8);
+
+    while (store().future.length > 0) store().redo();
+    expect(store().sections).toEqual(final);
+  });
+
+  it("restores the exact earlier version, including settings", () => {
+    const tiles = createSection("property-tiles");
+    store().insertSection(tiles);
+    store().updateSettings(tiles.id, "property-tiles", { ...tiles.settings, location: "Dhaka", viewType: "list" });
+
+    store().undo();
+    expect(store().sections[0]?.settings).toEqual(tiles.settings);
+
+    store().redo();
+    expect(store().sections[0]?.settings).toMatchObject({ location: "Dhaka", viewType: "list" });
+  });
+
+  it("clears redo after a new change", () => {
+    store().insertSection(createSection("hero-banner"));
+    store().undo();
+    expect(store().future).toHaveLength(1);
+
+    store().insertSection(createSection("search-bar"));
+    expect(store().future).toHaveLength(0);
+    store().redo(); // nothing to redo
+    expect(store().sections.map((s) => s.type)).toEqual(["search-bar"]);
+  });
+
+  it("does not record history for selection, dialogs, device or changes that do nothing", () => {
+    const a = createSection("hero-banner");
+    store().insertSection(a);
+    const steps = store().past.length;
+
+    store().selectSection(null);
+    store().openSettings(a.id);
+    store().closeSettings();
+    store().setDevice("tablet");
+    store().moveSection(a.id, "up"); // already first
+    store().reorderSections(a.id, a.id);
+    store().updateSettings(a.id, "search-bar", { locationPlaceholder: "", datePlaceholder: "", guestsPlaceholder: "", buttonLabel: "" });
+    store().removeSection("missing-id");
+
+    expect(store().past).toHaveLength(steps);
+  });
+
+  it("keeps at most HISTORY_LIMIT steps", () => {
+    const a = createSection("search-bar");
+    store().insertSection(a);
+    for (let i = 0; i < HISTORY_LIMIT + 20; i += 1) store().toggleHidden(a.id);
+    expect(store().past).toHaveLength(HISTORY_LIMIT);
+  });
+
+  it("drops a selection or open dialog for a section that no longer exists", () => {
+    const a = createSection("property-tiles");
+    store().insertSection(a);
+    store().openSettings(a.id);
+
+    store().undo(); // before the section was added
+
+    expect(store().selectedId).toBeNull();
+    expect(store().settingsSectionId).toBeNull();
+  });
+
+  it("is clean again when undo returns to the saved page", () => {
+    const a = createSection("hero-banner");
+    store().insertSection(a);
+    store().markSaved("2026-12-15T00:00:00.000Z");
+    store().toggleHidden(a.id);
+    expect(store().isDirty).toBe(true);
+
+    store().undo();
+    expect(store().isDirty).toBe(false);
+
+    store().undo(); // past the save
+    expect(store().isDirty).toBe(true);
+  });
+
+  it("starts a fresh history when a page is loaded", () => {
+    store().insertSection(createSection("hero-banner"));
+    store().undo();
+
+    store().loadLayout([createSection("search-bar")], null);
+
+    expect(store().past).toHaveLength(0);
+    expect(store().future).toHaveLength(0);
   });
 });
