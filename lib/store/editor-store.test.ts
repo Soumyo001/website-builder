@@ -274,3 +274,21 @@ describe("undo and redo", () => {
     expect(store().future).toHaveLength(0);
   });
 });
+
+describe("replacing the whole page", () => {
+  it("swaps in new sections as one undoable step and clears the selection", () => {
+    const old = createSection("hero-banner");
+    store().insertSection(old);
+    store().openSettings(old.id);
+    const imported = [createSection("search-bar"), createSection("property-tiles")];
+
+    store().replaceSections(imported);
+    expect(store().sections).toEqual(imported);
+    expect(store().selectedId).toBeNull();
+    expect(store().settingsSectionId).toBeNull();
+    expect(store().isDirty).toBe(true);
+
+    store().undo();
+    expect(ids()).toEqual([old.id]);
+  });
+});

@@ -40,6 +40,7 @@ export interface EditorActions {
     type: T,
     settings: SectionSettingsMap[T],
   ) => void;
+  replaceSections: (sections: Section[]) => void;
   undo: () => void;
   redo: () => void;
   selectSection: (id: string | null) => void;
@@ -175,6 +176,9 @@ export const useEditorStore = create<EditorStore>()((set, get) => ({
         state.sections.map((s) => (s === target ? buildSection(type, s.id, s.hidden, settings) : s)),
       );
     }),
+
+  replaceSections: (sections) =>
+    set((state) => ({ ...commit(state, sections), selectedId: null, settingsSectionId: null })),
 
   undo: () =>
     set((state) => {

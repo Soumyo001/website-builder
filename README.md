@@ -162,7 +162,7 @@ lib/
   store/                    Editor state (Zustand): page, selection, dialog, history
   editor/                   Drag-and-drop helpers, adding sections, device widths,
                             save/load hooks, undo/redo shortcuts
-  persistence/              Save and load the page layout (localStorage)
+  persistence/              Page layout format, localStorage save/load, file export/import
   travel-api/               TravelAPI client, mapping to Property, caching, sorting
   api/                      Browser client for /api/properties
 e2e/                        Playwright tests of the full editor workflow
@@ -173,14 +173,14 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 
 | Area | Where | Notes |
 |---|---|---|
-| Dashboard and top toolbar | `components/editor/editor-dashboard.tsx`, `top-bar.tsx`, `device-switcher.tsx`, `save-status.tsx` | The shell only lays things out; state lives in the store |
+| Dashboard and top toolbar | `components/editor/editor-dashboard.tsx`, `top-bar.tsx`, `history-controls.tsx`, `device-switcher.tsx`, `save-status.tsx` | The shell only lays things out; state lives in the store |
 | Add Element panel and element registry | `components/editor/add-element-panel.tsx`, `palette-group.tsx`, `lib/registry/` | The panel is built from the registry; elements that aren't available yet are shown disabled |
 | Canvas and drag and drop | `components/editor/editor-dnd-provider.tsx`, `canvas.tsx`, `section-frame.tsx`, `lib/editor/dnd.ts` | One `DndContext` handles both "palette → canvas" and "reorder within the canvas" |
 | Section toolbar | `components/editor/section-toolbar.tsx` | Edit settings, Move up/down, Duplicate, Hide/Show, Delete; each calls one store action |
 | Reusable section components | `components/sections/<type>/` | Each renderer takes `{ section, mode }` and has no knowledge of the editor |
 | Settings modals and validation | `components/settings/`, `components/sections/<type>/*-settings.tsx`, `schema.ts` | react-hook-form + the section's Zod schema; Apply saves to that one section |
 | Property data access | `app/api/properties/route.ts`, `lib/travel-api/`, `lib/api/properties-client.ts`, `use-properties.ts` | Server: TravelAPI → `Property`. Browser: TanStack Query, keyed by the section's settings |
-| Save/load and Preview | `lib/persistence/`, `lib/editor/use-save-layout.ts`, `use-saved-layout.ts`, `components/preview/` | Preview uses the same registry renderers in `"preview"` mode |
+| Save/load, export/import and Preview | `lib/persistence/`, `lib/editor/use-save-layout.ts`, `use-saved-layout.ts`, `components/editor/layout-file-controls.tsx`, `components/preview/` | Preview uses the same registry renderers in `"preview"` mode |
 
 ### How the pieces fit together
 
@@ -195,6 +195,12 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   and undoing back to the saved page clears "Unsaved changes" again. Use the top bar buttons or
   Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (⌘ on macOS). The shortcuts are ignored while typing in a field or
   while a settings dialog is open, so text fields keep their normal undo.
+- **Export and import.** Export downloads the current page (unsaved changes included) as
+  `website-builder-page-<date>.json`, in the same format as the saved page. Import reads a file with
+  the same rules used for loading (`lib/persistence/layout-format.ts`): sections that can't be read
+  are skipped and counted, files from another version or that aren't pages are rejected with a
+  message, and files over 1 MB aren't read at all. An import replaces the page in one step, so Undo
+  brings the previous page back; like any other change, it isn't saved until Save is pressed.
 - **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
   `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
   position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings

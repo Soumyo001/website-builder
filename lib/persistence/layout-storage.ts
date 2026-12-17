@@ -1,26 +1,7 @@
-import { z } from "zod";
-import { getSectionDefinition, isSectionType } from "@/lib/registry/section-registry";
-import { buildSection } from "@/lib/section-model";
-import type { PageLayout, Section, SectionType } from "@/lib/types/section";
+import type { PageLayout, Section } from "@/lib/types/section";
+import { createLayout, parseLayout } from "./layout-format";
 
 export const LAYOUT_STORAGE_KEY = "website-builder:layout";
-export const LAYOUT_VERSION = 1;
-
-/** Envelope check only. Each section's settings are validated by its own registry schema. */
-const storedSectionSchema = z.object({
-  id: z.string().min(1),
-  type: z.string(),
-  hidden: z.boolean(),
-  settings: z.unknown(),
-});
-
-const storedLayoutSchema = z.object({
-  version: z.literal(LAYOUT_VERSION),
-  savedAt: z.string(),
-  sections: z.array(z.unknown()),
-});
-
-type StoredSection = z.infer<typeof storedSectionSchema>;
 
 export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: string };
 
@@ -34,28 +15,11 @@ function getStorage(): Storage | null {
   }
 }
 
-function parseSectionOfType<T extends SectionType>(type: T, raw: StoredSection): Section<T> | null {
-  const result = getSectionDefinition(type).settingsSchema.safeParse(raw.settings);
-  return result.success ? buildSection(type, raw.id, raw.hidden, result.data) : null;
-}
-
-/** Returns null for anything that isn't a valid section of a registered type. */
-function parseSection(value: unknown): Section | null {
-  const envelope = storedSectionSchema.safeParse(value);
-  if (!envelope.success || !isSectionType(envelope.data.type)) return null;
-  return parseSectionOfType(envelope.data.type, envelope.data);
-}
-
 export function saveLayout(sections: readonly Section[]): SaveResult {
   const storage = getStorage();
   if (!storage) return { ok: false, error: "Browser storage is not available." };
 
-  const layout: PageLayout = {
-    version: LAYOUT_VERSION,
-    savedAt: new Date().toISOString(),
-    sections: [...sections],
-  };
-
+  const layout = createLayout(sections, new Date().toISOString());
   try {
     storage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
     return { ok: true, savedAt: layout.savedAt };
@@ -64,37 +28,16 @@ export function saveLayout(sections: readonly Section[]): SaveResult {
   }
 }
 
-/**
- * Reads the saved layout. Returns null when nothing usable is stored.
- * Invalid or unknown sections are dropped individually so one bad entry
- * doesn't throw away the whole page.
- */
+/** Reads the saved layout. Returns null when nothing usable is stored. */
 export function loadLayout(): PageLayout | null {
-  const storage = getStorage();
-  const raw = storage?.getItem(LAYOUT_STORAGE_KEY);
+  const raw = getStorage()?.getItem(LAYOUT_STORAGE_KEY);
   if (!raw) return null;
 
-  let json: unknown;
   try {
-    json = JSON.parse(raw);
+    return parseLayout(JSON.parse(raw))?.layout ?? null;
   } catch {
-    return null;
+    return null; // corrupted JSON
   }
-
-  const envelope = storedLayoutSchema.safeParse(json);
-  if (!envelope.success) return null;
-
-  const seenIds = new Set<string>();
-  const sections: Section[] = [];
-  for (const value of envelope.data.sections) {
-    const section = parseSection(value);
-    if (section && !seenIds.has(section.id)) {
-      seenIds.add(section.id);
-      sections.push(section);
-    }
-  }
-
-  return { version: LAYOUT_VERSION, savedAt: envelope.data.savedAt, sections };
 }
 
 export function clearLayout(): void {

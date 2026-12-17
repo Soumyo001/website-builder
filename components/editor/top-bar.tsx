@@ -7,6 +7,7 @@ import { useSaveLayout } from "@/lib/editor/use-save-layout";
 import { useEditorStore } from "@/lib/store/editor-store";
 import { DeviceSwitcher } from "./device-switcher";
 import { HistoryControls } from "./history-controls";
+import { LayoutFileControls } from "./layout-file-controls";
 import { SaveStatus } from "./save-status";
 
 export function TopBar() {
@@ -24,6 +25,8 @@ export function TopBar() {
 
       <div className="flex items-center gap-3">
         <HistoryControls />
+        <span aria-hidden className="h-5 w-px bg-border" />
+        <LayoutFileControls />
         <span aria-hidden className="h-5 w-px bg-border" />
         <SaveStatus error={error} />
         <Button variant="outline" size="sm" onClick={save} disabled={!hasLoaded}>

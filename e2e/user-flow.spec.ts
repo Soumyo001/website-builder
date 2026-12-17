@@ -217,3 +217,30 @@ test("Hero Banner and Search Bar can be dragged in and edited", async ({ page })
   await page.getByRole("button", { name: "Undo" }).click(); // removes the Search Bar too
   await expect(canvas.getByRole("group", { name: "Search Bar section" })).toHaveCount(0);
 });
+
+test("exporting a page to a file and importing it back", async ({ page }) => {
+  await stubPropertyData(page);
+  await page.goto("/");
+  await dragFromPanel(page, "Hero Banner");
+  await dragFromPanel(page, "Search Bar");
+  const canvas = page.getByTestId("canvas");
+  const sections = canvas.getByRole("group", { name: / section$/ });
+  await expect(sections).toHaveCount(2);
+
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export page" }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^website-builder-page-\d{4}-\d{2}-\d{2}\.json$/);
+  const file = await download.path();
+
+  // Start again from an empty page, then bring the exported page back.
+  await page.getByRole("button", { name: "Undo" }).click();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByTestId("canvas-empty")).toBeVisible();
+
+  await page.getByLabel("Page file to import").setInputFiles(file);
+  await expect(page.getByText("Imported 2 sections. Undo brings back the previous page.")).toBeVisible();
+  await expect(sections).toHaveCount(2);
+  await expect(canvas.getByRole("group", { name: "Hero Banner section" })).toBeVisible();
+  await expect(canvas.getByRole("group", { name: "Search Bar section" })).toBeVisible();
+});
