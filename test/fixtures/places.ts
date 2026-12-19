@@ -1,5 +1,6 @@
 import { selectListings } from "@/lib/travel-api/listings";
 import { NO_LISTINGS, toPlaceListings, type PlaceListings } from "@/lib/travel-api/map";
+import type { LocationSuggestion, LocationSuggestionsResponse } from "@/lib/types/location";
 import { propertySortSchema, type PropertiesResponse } from "@/lib/types/property";
 import destin from "./travel-api/category-destin.json";
 import dhaka from "./travel-api/category-dhaka.json";
@@ -22,4 +23,20 @@ export function fakePropertiesResponse(params: URLSearchParams): PropertiesRespo
   const place = (params.get("location") ?? "").trim().toLowerCase();
   const sort = propertySortSchema.safeParse(params.get("sort"));
   return selectListings(TEST_PLACES[place] ?? NO_LISTINGS, sort.success ? sort.data : null, Number(params.get("limit") ?? 12));
+}
+
+/** Real TravelAPI location answers, as /api/locations returns them. */
+const TEST_LOCATIONS: Record<string, LocationSuggestion> = {
+  destin: { name: "Destin", label: "Destin, Florida, United States", hasListings: true },
+  dhaka: { name: "Dhaka", label: "Dhaka, Dhaka Division, Bangladesh", hasListings: true },
+  paris: { name: "Paris", label: "Paris, Île-de-France, France", hasListings: false },
+};
+
+/**
+ * What /api/locations would answer for "q", from the answers above:
+ * "destin" and "dhaka" have stays, "paris" is known but has none, anything else is unknown.
+ */
+export function fakeLocationSuggestions(params: URLSearchParams): LocationSuggestionsResponse {
+  const place = TEST_LOCATIONS[(params.get("q") ?? "").trim().toLowerCase()];
+  return { suggestions: place ? [place] : [] };
 }

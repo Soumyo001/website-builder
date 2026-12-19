@@ -1,10 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { fakePropertiesResponse } from "../test/fixtures/places";
+import { fakeLocationSuggestions, fakePropertiesResponse } from "../test/fixtures/places";
 
-/** Answers /api/properties from the fixtures ("destin", "dhaka"), so no TravelAPI calls are made. */
+/** Answers /api/properties and /api/locations from the fixtures, so no TravelAPI calls are made. */
 async function stubPropertyData(page: Page) {
   await page.route("**/api/properties?*", (route) =>
     route.fulfill({ json: fakePropertiesResponse(new URL(route.request().url()).searchParams) }),
+  );
+  await page.route("**/api/locations?*", (route) =>
+    route.fulfill({ json: fakeLocationSuggestions(new URL(route.request().url()).searchParams) }),
   );
   await page.route("https://images.test/**", (route) => route.abort()); // fixture photos → placeholder
 }
@@ -43,7 +46,7 @@ function preferencesModal(page: Page) {
 
 async function fillPreferences(page: Page, settings: TilesSettings) {
   const modal = preferencesModal(page);
-  await modal.getByRole("textbox", { name: /Location/ }).fill(settings.location);
+  await modal.getByRole("combobox", { name: /Location/ }).fill(settings.location);
   await modal.getByLabel("Filter").selectOption({ label: settings.filter });
   await modal.getByText(settings.view, { exact: true }).click();
   await modal.getByLabel("Tiles Per Row").fill(String(settings.perRow));
@@ -54,7 +57,7 @@ async function fillPreferences(page: Page, settings: TilesSettings) {
 
 async function expectPreferences(page: Page, settings: TilesSettings) {
   const modal = preferencesModal(page);
-  await expect(modal.getByRole("textbox", { name: /Location/ })).toHaveValue(settings.location);
+  await expect(modal.getByRole("combobox", { name: /Location/ })).toHaveValue(settings.location);
   await expect(modal.getByLabel("Filter").locator("option:checked")).toHaveText(settings.filter);
   await expect(modal.getByRole("radio", { name: settings.view })).toBeChecked();
   await expect(modal.getByLabel("Tiles Per Row")).toHaveValue(String(settings.perRow));
@@ -243,4 +246,38 @@ test("exporting a page to a file and importing it back", async ({ page }) => {
   await expect(sections).toHaveCount(2);
   await expect(canvas.getByRole("group", { name: "Hero Banner section" })).toBeVisible();
   await expect(canvas.getByRole("group", { name: "Search Bar section" })).toBeVisible();
+});
+
+test("location suggestions while typing", async ({ page }) => {
+  await stubPropertyData(page);
+  await page.goto("/");
+  await dragFromPanel(page, "Property Tiles");
+  const modal = preferencesModal(page);
+  const location = modal.getByRole("combobox", { name: /Location/ });
+  const suggestions = modal.getByRole("listbox", { name: "Suggested places" });
+
+  await location.click();
+  await expect(modal.getByText("Popular destinations")).toBeVisible();
+
+  // Escape closes the list first; the dialog stays open.
+  await page.keyboard.press("Escape");
+  await expect(suggestions).toBeHidden();
+  await expect(modal).toBeVisible();
+
+  // A place the service knows but has no stays for is flagged before applying.
+  await location.fill("Paris");
+  await expect(suggestions.getByRole("option", { name: /^Paris/ })).toContainText("No stays listed here");
+
+  // The first letters already suggest popular places; pick one with the keyboard.
+  await location.fill("dh");
+  await expect(suggestions.getByRole("option")).toHaveText([/^Dhaka/]);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(location).toHaveValue("Dhaka");
+  await expect(suggestions).toBeHidden();
+  await expect(modal).toBeVisible(); // Enter picked the place; it didn't submit the form
+
+  await modal.getByRole("button", { name: "Apply" }).click();
+  await expect(modal).toBeHidden();
+  await expect(tilesSections(page).first().getByRole("heading", { level: 2 })).toHaveText("Stays in Dhaka");
 });

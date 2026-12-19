@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchCategory, findLocationSlug, toCategorySlug, TravelApiError } from "./client";
+import { fetchCategory, findLocationSlug, lookupLocation, toCategorySlug, TravelApiError } from "./client";
 import type { TravelApiConfig } from "./config";
 
 const config: TravelApiConfig = {
@@ -31,6 +31,55 @@ describe("toCategorySlug", () => {
   it("replaces every / with :", () => {
     expect(toCategorySlug("usa/florida/destin")).toBe("usa:florida:destin");
     expect(toCategorySlug("bangladesh/dhaka-division/dhaka/973")).toBe("bangladesh:dhaka-division:dhaka:973");
+  });
+});
+
+describe("lookupLocation", () => {
+  it("returns a short name, a full label and the slug (real Dhaka response)", async () => {
+    respond({
+      Keyword: "dhaka",
+      GeoInfo: {
+        City: "Dhaka",
+        Place: "Dhaka",
+        State: "Dhaka Division",
+        Country: "Bangladesh",
+        LocationSlug: "bangladesh/dhaka-division/dhaka/973",
+        Neighborhood: {},
+      },
+    });
+    await expect(lookupLocation("dhaka", config)).resolves.toEqual({
+      name: "Dhaka",
+      label: "Dhaka, Dhaka Division, Bangladesh",
+      slug: "bangladesh/dhaka-division/dhaka/973",
+    });
+  });
+
+  it("drops repeated parts of the label", async () => {
+    respond({ GeoInfo: { City: "Bali", Place: "Bali", State: "Bali", Country: "Indonesia", Slug: "indonesia/bali" } });
+    await expect(lookupLocation("bali", config)).resolves.toMatchObject({ name: "Bali", label: "Bali, Indonesia" });
+  });
+
+  it("names a country by itself (real Bangladesh response)", async () => {
+    respond({ GeoInfo: { Country: "Bangladesh", LocationSlug: "bangladesh", LocationType: "country" } });
+    await expect(lookupLocation("Bangladesh", config)).resolves.toEqual({
+      name: "Bangladesh",
+      label: "Bangladesh",
+      slug: "bangladesh",
+    });
+  });
+
+  it("keeps a known place without a slug, with slug null", async () => {
+    respond({ GeoInfo: { City: "Paris", Place: "Paris", State: "Île-de-France", Country: "France" } });
+    await expect(lookupLocation("paris", config)).resolves.toEqual({
+      name: "Paris",
+      label: "Paris, Île-de-France, France",
+      slug: null,
+    });
+  });
+
+  it("returns null for an unknown or partial place name (404)", async () => {
+    respond({ Message: "keyword data not found" }, 404);
+    await expect(lookupLocation("dest", config)).resolves.toBeNull();
   });
 });
 

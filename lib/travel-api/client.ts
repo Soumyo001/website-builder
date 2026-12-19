@@ -63,28 +63,67 @@ export function toCategorySlug(locationSlug: string): string {
   return locationSlug.split("/").filter(Boolean).join(":");
 }
 
+const optionalText = z.string().trim().optional().catch(undefined);
+
 const locationResponseSchema = z.object({
   GeoInfo: z
     .object({
-      LocationSlug: z.string().optional().catch(undefined),
-      Slug: z.string().optional().catch(undefined),
+      LocationSlug: optionalText,
+      Slug: optionalText,
+      Place: optionalText,
+      City: optionalText,
+      State: optionalText,
+      Country: optionalText,
     })
     .optional(),
 });
 
+/** The TravelAPI's best match for what the user typed. */
+export interface LocationMatch {
+  /** Short name to search with, e.g. "Dhaka". */
+  name: string;
+  /** Full name for display, e.g. "Dhaka, Dhaka Division, Bangladesh". */
+  label: string;
+  /** null when the service knows the place but has no listings for it (e.g. Paris, Lisbon). */
+  slug: string | null;
+}
+
+/** ["Bali", "Bali", "Indonesia"] → "Bali, Indonesia": drops empty parts and repeats. */
+function joinPlaceParts(parts: (string | undefined)[]): string {
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const part of parts) {
+    const key = part?.toLowerCase();
+    if (!part || !key || seen.has(key)) continue;
+    seen.add(key);
+    unique.push(part);
+  }
+  return unique.join(", ");
+}
+
 /**
- * Step 1: turns what the user typed into the TravelAPI's location slug.
- * Returns null when the place is unknown, or known but without a slug (e.g. Paris, Lisbon).
+ * Step 1: asks the TravelAPI which place the user means. It returns one best match, not a list.
+ * Returns null when the place is unknown (404).
  */
-export async function findLocationSlug(keyword: string, config: TravelApiConfig): Promise<string | null> {
+export async function lookupLocation(keyword: string, config: TravelApiConfig): Promise<LocationMatch | null> {
   const body = await getJson(`${config.baseUrl}/location?keyword=${encodeURIComponent(keyword)}`);
   if (body === NOT_FOUND) return null;
 
   const parsed = locationResponseSchema.safeParse(body);
   if (!parsed.success) throw new TravelApiError("The TravelAPI returned an unexpected location response.", "invalid-response");
 
-  const geo = parsed.data.GeoInfo;
-  return geo?.LocationSlug?.trim() || geo?.Slug?.trim() || null;
+  const geo = parsed.data.GeoInfo ?? {};
+  const name = geo.Place || geo.City || geo.State || geo.Country || keyword.trim();
+  return {
+    name,
+    label: joinPlaceParts([name, geo.State, geo.Country]),
+    slug: geo.LocationSlug || geo.Slug || null,
+  };
+}
+
+/** The location slug for what the user typed, or null when the place is unknown or has no slug. */
+export async function findLocationSlug(keyword: string, config: TravelApiConfig): Promise<string | null> {
+  return (await lookupLocation(keyword, config))?.slug ?? null;
 }
 
 /**

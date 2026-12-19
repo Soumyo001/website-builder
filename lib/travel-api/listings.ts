@@ -2,22 +2,17 @@ import type { PropertiesResponse, Property, PropertySort } from "@/lib/types/pro
 import { fetchCategory, findLocationSlug, TravelApiError } from "./client";
 import type { TravelApiConfig } from "./config";
 import { NO_LISTINGS, toPlaceListings, type PlaceListings } from "./map";
+import { createPromiseCache } from "./promise-cache";
 
 /** How long a place's properties are reused before asking the TravelAPI again. */
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_CACHED_PLACES = 100;
 
-interface CacheEntry {
-  expiresAt: number;
-  value: Promise<PlaceListings>;
-}
-
 /**
- * In-memory cache on the server, keyed by place (not by sort or limit), so changing a section's
- * sort, view or Total Tiles is instant. It stores the promise itself, so several sections asking
- * for the same place at the same moment share one TravelAPI lookup. Failures are not cached.
+ * Keyed by place (not by sort or limit), so changing a section's sort, view or Total Tiles is
+ * instant. Several sections asking for the same place at the same moment share one lookup.
  */
-const cache = new Map<string, CacheEntry>();
+const cache = createPromiseCache<PlaceListings>({ ttlMs: CACHE_TTL_MS, maxEntries: MAX_CACHED_PLACES });
 
 /** For tests. */
 export function clearListingsCache(): void {
@@ -43,21 +38,7 @@ async function loadPlaceListings(keyword: string, config: TravelApiConfig): Prom
 /** A place's properties: from the cache when fresh, otherwise location lookup → category. */
 export function getPlaceListings(location: string, config: TravelApiConfig, now = Date.now()): Promise<PlaceListings> {
   const key = cacheKey(location);
-  const cached = cache.get(key);
-  if (cached && cached.expiresAt > now) return cached.value;
-
-  const value = loadPlaceListings(key, config);
-  cache.delete(key); // re-insert so the Map's order stays oldest-first
-  cache.set(key, { expiresAt: now + CACHE_TTL_MS, value });
-  value.catch(() => {
-    if (cache.get(key)?.value === value) cache.delete(key);
-  });
-
-  if (cache.size > MAX_CACHED_PLACES) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
-  }
-  return value;
+  return cache.get(key, () => loadPlaceListings(key, config), now);
 }
 
 /** Sorts a copy. Properties without a rating go last when sorting by rating; ties keep the service's order. */

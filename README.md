@@ -110,6 +110,9 @@ The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`
 - **Errors:** each TravelAPI call times out after 10 s. A timeout returns 504; any other failure
   returns 502 with a friendly message. Details go to the server log, never to the browser. Add
   `?mockError` to the editor or preview URL to see the error state on purpose.
+- **Location suggestions:** `GET /api/locations?q=` runs the same location lookup for the
+  preferences form and returns the best match (the TravelAPI gives one match, not a list) with its
+  full name and whether it has stays. Lookups are cached for 5 minutes, "not found" included.
 - **Tests never call the network.** They use trimmed copies of real responses in `test/fixtures/travel-api/`.
 
 ## Save, reload and Preview
@@ -143,6 +146,7 @@ app/
   page.tsx                  Editor route (/)
   preview/page.tsx          Preview route (/preview)
   api/properties/route.ts   Property data endpoint (calls the TravelAPI on the server)
+  api/locations/route.ts    Location suggestions endpoint (same, for the Location field)
   providers.tsx             TanStack Query client
 components/
   editor/                   Dashboard: top bar, undo/redo, device switch, save status,
@@ -153,7 +157,8 @@ components/
     hero-banner/
     search-bar/
     property-tiles/         + cards, Row/Slider/List views, loading/empty/error states
-  settings/                 Shared settings-dialog shell and form field
+  settings/                 Shared settings-dialog shell, form field and the Location
+                            field with suggestions
   preview/                  The visitor-facing page
   ui/                       Base UI / shadcn primitives (button, dialog, input, select)
 lib/
@@ -164,7 +169,7 @@ lib/
                             save/load hooks, undo/redo shortcuts
   persistence/              Page layout format, localStorage save/load, file export/import
   travel-api/               TravelAPI client, mapping to Property, caching, sorting
-  api/                      Browser client for /api/properties
+  api/                      Browser clients for /api/properties and /api/locations
 e2e/                        Playwright tests of the full editor workflow
 test/                       Test setup, helpers and trimmed real TravelAPI responses
 ```
@@ -180,6 +185,7 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 | Reusable section components | `components/sections/<type>/` | Each renderer takes `{ section, mode }` and has no knowledge of the editor |
 | Settings modals and validation | `components/settings/`, `components/sections/<type>/*-settings.tsx`, `schema.ts` | react-hook-form + the section's Zod schema; Apply saves to that one section |
 | Property data access | `app/api/properties/route.ts`, `lib/travel-api/`, `lib/api/properties-client.ts`, `use-properties.ts` | Server: TravelAPI → `Property`. Browser: TanStack Query, keyed by the section's settings |
+| Location suggestions | `components/settings/location-combobox.tsx`, `use-location-suggestions.ts`, `lib/location-suggestions.ts`, `app/api/locations/route.ts`, `lib/travel-api/locations.ts` | Popular destinations match instantly; the TravelAPI's best match is added once typing pauses |
 | Save/load, export/import and Preview | `lib/persistence/`, `lib/editor/use-save-layout.ts`, `use-saved-layout.ts`, `components/editor/layout-file-controls.tsx`, `components/preview/` | Preview uses the same registry renderers in `"preview"` mode |
 
 ### How the pieces fit together
@@ -201,6 +207,15 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   are skipped and counted, files from another version or that aren't pages are rejected with a
   message, and files over 1 MB aren't read at all. An import replaces the page in one step, so Undo
   brings the previous page back; like any other change, it isn't saved until Save is pressed.
+- **Location suggestions.** The Location field in the preferences form is a combobox. The
+  TravelAPI only recognises complete place names ("dest" finds nothing, "destin" finds Destin), so
+  two sources are combined: popular destinations known to have stays, matched instantly from the
+  first letter by the start of any word ("flo" finds Destin and Miami), and the TravelAPI's best
+  match, fetched through `/api/locations` once typing pauses for 300 ms. The best match comes first
+  and shows the place's full name; a place without stays is marked "No stays listed here" before
+  Apply. Arrow keys and Enter pick a suggestion, Escape closes the list (a second Escape closes the
+  dialog), and picking is optional: any text can still be typed. Nothing is fetched while the list
+  is closed, and a failed lookup leaves the popular destinations working.
 - **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
   `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
   position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings
@@ -231,12 +246,13 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
 
 - **Unit and component tests** sit next to the code they test (`*.test.ts(x)`): the store, registry,
   persistence, drag-and-drop helpers, each section and its settings form (including every validation
-  rule), the toolbar, save/reload, Preview, the TravelAPI client and mapping, the cache, and the
-  `/api/properties` route.
+  rule), the toolbar, undo/redo, export/import, save/reload, Preview, location suggestions, the
+  TravelAPI client and mapping, the caches, and the `/api/properties` and `/api/locations` routes.
 - **End-to-end tests** (`e2e/user-flow.spec.ts`) drive a real browser with the mouse: drag Property
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
   dragging, duplicate, move, hide/show and delete, save and refresh, check Preview, and switch device
-  sizes. A second test drags in a Hero Banner and Search Bar and edits the hero. `npm run test:e2e`
+  sizes. Other tests drag in a Hero Banner and Search Bar and edit the hero (with undo and redo),
+  export a page and import it back, and pick a location from the suggestions. `npm run test:e2e`
   starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
   responses in `test/fixtures/travel-api/`, converted by the same code the server uses.

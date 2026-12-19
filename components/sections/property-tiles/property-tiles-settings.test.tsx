@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorDashboard } from "@/components/editor/editor-dashboard";
@@ -197,5 +197,33 @@ describe("Property Listing Preferences", () => {
 
     await user.click(within(frame).getByRole("button", { name: "Set preferences" }));
     expect(await screen.findByRole("dialog", { name: "Property Listing Preferences" })).toBeInTheDocument();
+  });
+
+
+  it("suggests locations while typing and saves the picked one", async () => {
+    const user = setup([createSection("property-tiles")]);
+    const modal = await openFor(user, frames()[0]!);
+    const location = within(modal).getByRole("combobox", { name: /Location/ });
+
+    await user.type(location, "dh");
+    await user.click(within(modal).getByRole("option", { name: /^Dhaka/ }));
+    expect(location).toHaveValue("Dhaka");
+
+    await user.click(within(modal).getByRole("button", { name: "Apply" }));
+    expect(tilesSettings().location).toBe("Dhaka");
+  });
+
+  it("closes the suggestions on Escape first, and the dialog on the next Escape", async () => {
+    const user = setup([createSection("property-tiles")]);
+    const modal = await openFor(user, frames()[0]!);
+    await user.click(within(modal).getByRole("combobox", { name: /Location/ }));
+    expect(within(modal).getByRole("listbox", { name: "Suggested places" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(within(modal).queryByRole("listbox")).not.toBeInTheDocument();
+    expect(dialog()).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

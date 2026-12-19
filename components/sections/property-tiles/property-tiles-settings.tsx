@@ -1,9 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { PencilLine, Search, Sparkles } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { PencilLine, Sparkles } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
 import { FormField } from "@/components/settings/form-field";
+import { LocationCombobox } from "@/components/settings/location-combobox";
 import { SettingsDialog } from "@/components/settings/settings-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -50,6 +51,7 @@ export function PropertyTilesSettingsDialog({
   onApply,
 }: SectionSettingsDialogProps<"property-tiles">) {
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isValid },
@@ -96,19 +98,23 @@ export function PropertyTilesSettingsDialog({
       <FormField label="Location" required error={errors.location?.message}>
         {({ id, describedBy, invalid }) => (
           <div className="flex gap-2">
-            <div className="relative flex-1">
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id={id}
-                placeholder="Search location, e.g. Dhaka or Cox's Bazar"
-                autoComplete="off"
-                aria-describedby={describedBy}
-                aria-invalid={invalid}
-                aria-required
-                className="pl-9"
-                {...register("location")}
-              />
-            </div>
+            <Controller
+              control={control}
+              name="location"
+              render={({ field }) => (
+                <LocationCombobox
+                  id={id}
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  inputRef={field.ref}
+                  placeholder="Search location, e.g. Dhaka or Cox's Bazar"
+                  describedBy={describedBy}
+                  invalid={invalid}
+                />
+              )}
+            />
             <button
               type="button"
               disabled
