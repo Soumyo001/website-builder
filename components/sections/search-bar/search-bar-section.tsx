@@ -1,28 +1,11 @@
 "use client";
 
-import { CalendarDays, MapPin, Search, Users } from "lucide-react";
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { MapPin, Search } from "lucide-react";
+import { useId, useState, type FormEvent } from "react";
 import type { SectionRendererProps } from "@/lib/registry/types";
-
-const GUEST_OPTIONS = Array.from({ length: 10 }, (_, i) => i + 1);
-
-function Field({ id, label, icon, children }: { id: string; label: string; icon: ReactNode; children: ReactNode }) {
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-3 px-4 py-3">
-      <span aria-hidden className="text-muted-foreground">
-        {icon}
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <label htmlFor={id} className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-          {label}
-        </label>
-        {children}
-      </div>
-    </div>
-  );
-}
-
-const controlClasses = "w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground";
+import { DatesField } from "./date-range-dialog";
+import { GuestsField, guestsLabel } from "./guests-popover";
+import { fieldClasses, fieldLabelClasses } from "./search-field";
 
 /**
  * Location / date / guests search bar with a Search button.
@@ -38,8 +21,19 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const location = String(data.get("location") ?? "").trim();
+    const checkIn = String(data.get("checkIn") ?? "");
+    const checkOut = String(data.get("checkOut") ?? "");
+    const guests = Number(data.get("guests") || 0);
+    if (!location) {
+      setMessage("Enter a location to search.");
+      return;
+    }
     // There is no search backend yet; acknowledge the query instead.
-    setMessage(location ? `Searching stays in ${location}…` : "Enter a location to search.");
+    const details = [
+      checkIn && checkOut ? `from ${checkIn} to ${checkOut}` : null,
+      guests ? `for ${guestsLabel(guests).toLowerCase()}` : null,
+    ].filter(Boolean);
+    setMessage(`Searching stays in ${[location, ...details].join(" ")}…`);
   }
 
   return (
@@ -55,44 +49,24 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
           (isEditor ? "pointer-events-none" : "")
         }
       >
-        <Field id={`${baseId}-location`} label="Location" icon={<MapPin className="size-5" />}>
-          <input
-            id={`${baseId}-location`}
-            name="location"
-            type="text"
-            autoComplete="off"
-            placeholder={locationPlaceholder}
-            className={controlClasses}
-          />
-        </Field>
-        <Field id={`${baseId}-date`} label="Date" icon={<CalendarDays className="size-5" />}>
-          <input
-            id={`${baseId}-date`}
-            name="date"
-            // Native date inputs can't show a placeholder, so show text until focused, then the date picker.
-            type="text"
-            placeholder={datePlaceholder}
-            onFocus={(event) => {
-              event.currentTarget.type = "date";
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.value) event.currentTarget.type = "text";
-            }}
-            className={controlClasses}
-          />
-        </Field>
-        <Field id={`${baseId}-guests`} label="Guests" icon={<Users className="size-5" />}>
-          <select id={`${baseId}-guests`} name="guests" defaultValue="" className={controlClasses}>
-            <option value="" disabled>
-              {guestsPlaceholder}
-            </option>
-            {GUEST_OPTIONS.map((n) => (
-              <option key={n} value={n}>
-                {n} {n === 1 ? "guest" : "guests"}
-              </option>
-            ))}
-          </select>
-        </Field>
+        <div className={fieldClasses}>
+          <MapPin aria-hidden className="size-5 text-muted-foreground" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <label htmlFor={`${baseId}-location`} className={fieldLabelClasses}>
+              Location
+            </label>
+            <input
+              id={`${baseId}-location`}
+              name="location"
+              type="text"
+              autoComplete="off"
+              placeholder={locationPlaceholder}
+              className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+            />
+          </div>
+        </div>
+        <DatesField placeholder={datePlaceholder} />
+        <GuestsField placeholder={guestsPlaceholder} />
         <div className="flex p-2">
           <button
             type="submit"

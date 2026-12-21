@@ -288,6 +288,40 @@ test("location suggestions while typing", async ({ page }) => {
   await expect(tilesSections(page).first().getByRole("heading", { level: 2 })).toHaveText("Stays in Dhaka");
 });
 
+test("search bar: picking guests and dates on the visitor's page", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 21, 10)); // "today" is Dec 21, 2026
+  await page.goto("/");
+  await dragFromPanel(page, "Search Bar");
+  await page.getByRole("link", { name: "Preview" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+
+  // Guests: a popup under the field with − and +, saved with Save.
+  await page.getByRole("button", { name: "Guests: Select Guest" }).click();
+  const guests = page.getByRole("dialog", { name: "Guests" });
+  await guests.getByRole("button", { name: "More guests" }).click();
+  await guests.getByRole("button", { name: "More guests" }).click();
+  await expect(guests.getByRole("status", { name: "Guests" })).toHaveText("2");
+  await guests.getByRole("button", { name: "Save" }).click();
+  await expect(guests).toBeHidden();
+  await expect(page.getByRole("button", { name: "Guests: 2 Guests" })).toBeVisible();
+
+  // Dates: two months side by side; check-in, check-out, then Continue.
+  await page.getByRole("button", { name: "Date: Enter Date" }).click();
+  const calendar = page.getByRole("dialog", { name: "When do you want to travel?" });
+  await expect(calendar.getByRole("table")).toHaveCount(2);
+  await expect(calendar.getByRole("button", { name: "Sunday, December 20, 2026" })).toBeDisabled();
+  await calendar.getByRole("button", { name: "Friday, December 25, 2026" }).click();
+  await calendar.getByRole("button", { name: "Thursday, December 31, 2026" }).first().click();
+  await expect(calendar.getByRole("button", { name: /^Continue/ })).toHaveText("Continue6 Nights");
+  await calendar.getByRole("button", { name: /^Continue/ }).click();
+  await expect(calendar).toBeHidden();
+  await expect(page.getByRole("button", { name: "Date: Dec 25 - Dec 31" })).toBeVisible();
+
+  await page.getByRole("textbox", { name: "Location" }).fill("Destin");
+  await page.getByRole("button", { name: "SEARCH" }).click();
+  await expect(page.getByRole("status")).toHaveText("Searching stays in Destin from 2026-12-25 to 2026-12-31 for 2 guests…");
+});
+
 test("slider view: arrows only, same-width cards, and the page never scrolls sideways", async ({ page }) => {
   await stubPropertyData(page);
   await page.route("**/api/properties?*", (route) => {

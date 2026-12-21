@@ -173,7 +173,7 @@ components/
   sections/<type>/          One folder per section type: schema, renderer,
                             settings form and registry definition
     hero-banner/
-    search-bar/
+    search-bar/             + guest count popup and travel dates window
     property-tiles/         + cards and their parts, Row/Slider/List views,
                             loading/empty/error states
   settings/                 Shared settings-dialog shell, form field and the Location
@@ -189,6 +189,7 @@ lib/
                             save/load hooks, undo/redo shortcuts
   persistence/              Page layout format, localStorage save/load, file export/import
   travel-api/               TravelAPI client, mapping to Property, caching, sorting
+  date-range.ts             Calendar helpers for the Search Bar's dates (weeks, nights, picking)
   api/                      Browser clients for /api/properties and /api/locations
 e2e/                        Playwright tests of the full editor workflow
 test/                       Test setup, helpers and trimmed real TravelAPI responses
@@ -258,6 +259,14 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   card is a link, so clicking it selects the section. Every card in a row or slider has the same
   width, however long its title. The booking sites' logos in `public/images/providers/` are copies
   of rentbyowner.com's own files; the amenity and badge icons are lucide-react icons.
+- **Search Bar.** Guests and Date work like rentbyowner.com's search bar, measured from the live
+  site. Guests opens a small popup under the field with − and + buttons, Clear and Save; the count
+  only reaches the field on Save. Date opens a "When do you want to travel?" window with two months
+  side by side (one above the other on a phone): past days are greyed out, today is outlined, the
+  first click picks check-in and the second check-out, and Continue shows the number of nights.
+  Skip clears the dates. Both are built on Base UI's Popover and Dialog (focus handling, Escape and
+  outside click to close), and the calendar is our own small month grid, so no date library is
+  needed. The picked values go into the search form as `checkIn`, `checkOut` and `guests`.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a
@@ -283,9 +292,9 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
   dragging, duplicate, move, hide/show and delete (cancelled once, then confirmed), save and refresh,
   check Preview, and switch device sizes. Other tests drag in a Hero Banner and Search Bar and edit
-  the hero (with undo and redo), export a page and import it back, pick a location from the
-  suggestions, and check that Slider View scrolls with its arrows without making the page scroll
-  sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
+  the hero (with undo and redo), pick guests and travel dates in the Search Bar on the visitor's
+  page, export a page and import it back, pick a location from the suggestions, and check that
+  Slider View scrolls with its arrows without making the page scroll sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
   responses in `test/fixtures/travel-api/`, converted by the same code the server uses.
 
@@ -296,7 +305,8 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   applies to those 24. Some places have no slug in the service and show "No properties found".
 - The property cache is in the server's memory, so each server instance has its own.
 - The Search Bar section is presentational: it acknowledges a search but has no search results page.
-- Prices are shown in US dollars and the stay total is for 7 nights: the TravelAPI sends no currency
-  and the page has no travel dates. The heart on a card is kept only until the page is reloaded.
+- Prices are shown in US dollars and the stay total is for 7 nights: the TravelAPI sends no currency,
+  and the cards don't use the Search Bar's dates. The heart on a card is kept only until the page
+  is reloaded.
 - Greyed-out elements in the Add Element panel, including the Layout group (columns, container,
   div), are shown but not available yet, so sections are stacked one per row.
