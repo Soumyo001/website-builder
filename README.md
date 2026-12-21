@@ -137,6 +137,20 @@ send the same JSON to an API and database instead. Only `lib/persistence/layout-
   Preview shows the page currently in memory, so edits can be checked before saving. Opened
   directly or refreshed, it shows the saved page.
 
+## Extra features
+
+Beyond the core editor:
+
+- **Undo and redo** for every page change, from the top bar or with Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y.
+- **Export and import** of a page as a `.json` file, checked with the same rules as a saved page.
+- **Location suggestions while typing** in the Property Listing Preferences form: popular
+  destinations from the first letter, plus the TravelAPI's best match once typing pauses.
+- **Skeleton loading placeholders** for Property Tiles: while properties load, grey placeholder
+  cards shaped like the chosen view (grid columns or list rows) keep the layout from jumping
+  (`components/sections/property-tiles/property-states.tsx`).
+
+How each one works is described under [How the pieces fit together](#how-the-pieces-fit-together).
+
 ## Architecture
 
 ### Project structure
@@ -264,3 +278,5 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   applies to those 24. Some places have no slug in the service and show "No properties found".
 - The property cache is in the server's memory, so each server instance has its own.
 - The Search Bar section is presentational: it acknowledges a search but has no search results page.
+- Greyed-out elements in the Add Element panel, including the Layout group (columns, container,
+  div), are shown but not available yet, so sections are stacked one per row.
