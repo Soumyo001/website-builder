@@ -113,7 +113,7 @@ export function LocationCombobox({
         aria-describedby={describedBy}
         aria-invalid={invalid}
         aria-required
-        autoComplete="off"
+        autoComplete="travel-destination-search"
         spellCheck={false}
         className="pl-9"
         onChange={(event) => {

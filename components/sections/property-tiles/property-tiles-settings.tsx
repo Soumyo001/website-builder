@@ -104,7 +104,6 @@ export function PropertyTilesSettingsDialog({
               render={({ field }) => (
                 <LocationCombobox
                   id={id}
-                  name={field.name}
                   value={field.value}
                   onChange={field.onChange}
                   onBlur={field.onBlur}
