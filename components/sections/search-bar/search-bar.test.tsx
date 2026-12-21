@@ -106,13 +106,23 @@ describe("SearchBarSection: dates", () => {
     expect(within(calendar).getByRole("button", { name: "Previous month" })).toBeDisabled();
   });
 
+  it("shows each date once: the days of the next or previous month are left empty", async () => {
+    const { calendar } = await openCalendar();
+    const december = within(calendar).getByRole("table", { name: "December 2026" });
+    const january = within(calendar).getByRole("table", { name: "January 2027" });
+    expect(within(december).queryByRole("button", { name: /January 2, 2027/ })).not.toBeInTheDocument();
+    expect(within(january).queryByRole("button", { name: /December 31, 2026/ })).not.toBeInTheDocument();
+    expect(within(calendar).getAllByRole("button", { name: /January 2, 2027/ })).toHaveLength(1);
+    expect(within(december).getAllByRole("button", { name: /December/ })).toHaveLength(31);
+  });
+
   it("picks check-in and check-out, shows the nights, and fills the field on Continue", async () => {
     const { user, calendar } = await openCalendar();
     const continueButton = within(calendar).getByRole("button", { name: /^Continue/ });
     expect(continueButton).toBeDisabled();
 
     await user.click(within(calendar).getByRole("button", { name: "Friday, December 25, 2026" }));
-    await user.click(within(calendar).getAllByRole("button", { name: "Thursday, December 31, 2026" })[0]!);
+    await user.click(within(calendar).getByRole("button", { name: "Thursday, December 31, 2026" }));
     expect(within(calendar).getByRole("button", { name: "Friday, December 25, 2026" })).toHaveAttribute("aria-pressed", "true");
     expect(continueButton).toHaveTextContent("Continue6 Nights");
 
@@ -137,7 +147,7 @@ describe("SearchBarSection: dates", () => {
   it("clears the dates with Skip, and closes with the X button", async () => {
     const { user, calendar } = await openCalendar();
     await user.click(within(calendar).getByRole("button", { name: "Friday, December 25, 2026" }));
-    await user.click(within(calendar).getAllByRole("button", { name: "Sunday, December 27, 2026" })[0]!);
+    await user.click(within(calendar).getByRole("button", { name: "Sunday, December 27, 2026" }));
     await user.click(within(calendar).getByRole("button", { name: /^Continue/ }));
 
     await user.click(screen.getByRole("button", { name: "Date: Dec 25 - Dec 27" }));

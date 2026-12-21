@@ -311,7 +311,7 @@ test("search bar: picking guests and dates on the visitor's page", async ({ page
   await expect(calendar.getByRole("table")).toHaveCount(2);
   await expect(calendar.getByRole("button", { name: "Sunday, December 20, 2026" })).toBeDisabled();
   await calendar.getByRole("button", { name: "Friday, December 25, 2026" }).click();
-  await calendar.getByRole("button", { name: "Thursday, December 31, 2026" }).first().click();
+  await calendar.getByRole("button", { name: "Thursday, December 31, 2026" }).click();
   await expect(calendar.getByRole("button", { name: /^Continue/ })).toHaveText("Continue6 Nights");
   await calendar.getByRole("button", { name: /^Continue/ }).click();
   await expect(calendar).toBeHidden();

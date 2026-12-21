@@ -28,6 +28,7 @@ interface Draft {
 
 /** Colours and sizes measured from rentbyowner.com's date picker. */
 const NAVY = "rgb(16,48,118)";
+const DIVIDER = "border-[rgb(221,221,221)]";
 
 interface MonthProps {
   month: Date;
@@ -38,9 +39,10 @@ interface MonthProps {
   onHover: (day: Date | null) => void;
   /** Previous or next month button, in the caption's left or right corner. */
   nav: { side: "prev" | "next"; disabled: boolean; onClick: () => void };
+  className?: string;
 }
 
-function MonthTable({ month, today, draft, hovered, onPick, onHover, nav }: MonthProps) {
+function MonthTable({ month, today, draft, hovered, onPick, onHover, nav, className }: MonthProps) {
   // While only check-in is picked, the days up to the hovered one show the range it would make.
   const rangeEnd = draft.end ?? (draft.start && hovered && hovered > draft.start ? hovered : null);
 
@@ -57,10 +59,15 @@ function MonthTable({ month, today, draft, hovered, onPick, onHover, nav }: Mont
   );
 
   return (
-    <table className="w-full min-w-0 flex-1 border-collapse text-xs leading-[14px] text-[rgb(72,76,85)] sm:max-w-[325px]">
+    <table
+      className={cn(
+        "w-full min-w-0 flex-1 border-collapse text-xs leading-[14px] text-[rgb(72,76,85)] sm:max-w-[325px]",
+        className,
+      )}
+    >
       <caption className="sr-only">{monthName.format(month)}</caption>
       <thead>
-        <tr className="h-[30px]">
+        <tr className={cn("h-[30px] border-b", DIVIDER)}>
           <th className="w-[47px] p-px text-left">{nav.side === "prev" && navButton}</th>
           <th colSpan={5} aria-hidden className="p-px text-sm leading-[14px] font-bold uppercase">
             {monthName.format(month)}
@@ -81,6 +88,7 @@ function MonthTable({ month, today, draft, hovered, onPick, onHover, nav }: Mont
         {monthWeeks(month).map((week) => (
           <tr key={toIsoDate(week[0]!)}>
             {week.map((day) => {
+              if (day.getMonth() !== month.getMonth()) return <td key={toIsoDate(day)} className="h-8 p-0" />;
               const past = day < today;
               const isStart = draft.start !== null && isSameDay(day, draft.start);
               const isEnd = rangeEnd !== null && isSameDay(day, rangeEnd);
@@ -188,6 +196,7 @@ export function DatesField({ placeholder }: { placeholder: string }) {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-0">
               <MonthTable
                 month={firstMonth}
+                className={cn("sm:border-r", DIVIDER)}
                 nav={{ side: "prev", disabled: !canGoBack, onClick: () => setFirstMonth((m) => addMonths(m, -1)) }}
                 {...sharedMonthProps}
               />

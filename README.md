@@ -262,9 +262,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 - **Search Bar.** Guests and Date work like rentbyowner.com's search bar, measured from the live
   site. Guests opens a small popup under the field with − and + buttons, Clear and Save; the count
   only reaches the field on Save. Date opens a "When do you want to travel?" window with two months
-  side by side (one above the other on a phone): past days are greyed out, today is outlined, the
-  first click picks check-in and the second check-out, and Continue shows the number of nights.
-  Skip clears the dates. Both are built on Base UI's Popover and Dialog (focus handling, Escape and
+  side by side (one above the other on a phone), each date shown only once: past days are greyed
+  out, today is outlined, the first click picks check-in and the second check-out, and Continue
+  shows the number of nights. Skip clears the dates. Both are built on Base UI's Popover and Dialog (focus handling, Escape and
   outside click to close), and the calendar is our own small month grid, so no date library is
   needed. The picked values go into the search form as `checkIn`, `checkOut` and `guests`.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
