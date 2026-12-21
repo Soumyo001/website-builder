@@ -37,7 +37,7 @@ export function EditorDashboard() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key !== "Escape" || useEditorStore.getState().settingsSectionId !== null) return;
       // Escape inside a dialog closes that dialog only.
-      if (event.target instanceof Element && event.target.closest("[role='dialog']")) return;
+      if (event.target instanceof Element && event.target.closest("[role='dialog'], [role='alertdialog']")) return;
       selectSection(null);
     }
     window.addEventListener("keydown", onKeyDown);

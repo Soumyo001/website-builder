@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSection } from "@/lib/registry/section-registry";
@@ -85,15 +85,40 @@ describe("section toolbar", () => {
     expect(screen.queryByText("Hidden in preview")).not.toBeInTheDocument();
   });
 
-  it("deletes a section and clears the selection", async () => {
+  it("asks before deleting, then deletes the section and clears the selection", async () => {
     const user = setup([createSection("hero-banner")]);
 
     await user.click(frame("Hero Banner section"));
     await user.click(within(toolbar()).getByRole("button", { name: "Delete" }));
 
+    const confirm = await screen.findByRole("alertdialog", { name: "Delete this section?" });
+    expect(confirm).toHaveTextContent("The Hero Banner section and its settings will be removed");
+    expect(within(confirm).getByRole("button", { name: "Cancel" })).toHaveFocus(); // Enter can't delete by accident
+    expect(store().sections).toHaveLength(1); // nothing deleted yet
+
+    await user.click(within(confirm).getByRole("button", { name: "Delete" }));
+
     expect(store().sections).toHaveLength(0);
     expect(store().selectedId).toBeNull();
     expect(screen.getByTestId("canvas-empty")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ["Cancel", (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Cancel" }))],
+    ["Escape", (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+  ])("keeps the section when the delete is cancelled with %s", async (_, cancel) => {
+    const user = setup([createSection("hero-banner")]);
+    await user.click(frame("Hero Banner section"));
+    await user.click(within(toolbar()).getByRole("button", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+
+    await cancel(user);
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(store().sections).toHaveLength(1);
+    expect(store().selectedId).toBe(store().sections[0]?.id); // still selected, toolbar still there
+    expect(store().isDirty).toBe(false);
   });
 
   it("marks the page as having unsaved changes after an action", async () => {

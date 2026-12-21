@@ -1,11 +1,13 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { getSectionDefinition } from "@/lib/registry/section-registry";
 import type { IconComponent } from "@/lib/registry/types";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 import { cn } from "@/lib/utils";
+import { DeleteSectionDialog } from "./delete-section-dialog";
 
 interface ToolbarButtonProps {
   label: string;
@@ -45,6 +47,7 @@ export function SectionToolbar({ section, isFirst, isLast }: SectionToolbarProps
   const label = definition.palette.label;
   // Store actions never change, so read them on demand instead of subscribing.
   const actions = () => useEditorStore.getState();
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   return (
     <div
@@ -64,6 +67,8 @@ export function SectionToolbar({ section, isFirst, isLast }: SectionToolbarProps
         - pointerdown would otherwise start dragging the section;
         - click would bubble to the frame and re-select this section, undoing the
           selection change made by Duplicate (selects the copy) and Delete (clears it).
+        - React passes events from the delete dialog up through here as well, even though the
+          dialog itself is drawn on top of the page.
       */}
       <div
         className="flex items-center gap-0.5"
@@ -85,7 +90,13 @@ export function SectionToolbar({ section, isFirst, isLast }: SectionToolbarProps
           onClick={() => actions().toggleHidden(section.id)}
         />
         <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
-        <ToolbarButton label="Delete" icon={Trash2} destructive onClick={() => actions().removeSection(section.id)} />
+        <ToolbarButton label="Delete" icon={Trash2} destructive onClick={() => setConfirmingDelete(true)} />
+        <DeleteSectionDialog
+          open={confirmingDelete}
+          onOpenChange={setConfirmingDelete}
+          sectionLabel={label}
+          onConfirm={() => actions().removeSection(section.id)}
+        />
       </div>
     </div>
   );

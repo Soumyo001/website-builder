@@ -55,6 +55,7 @@ describe("undo and redo", () => {
     const search = screen.getByRole("group", { name: "Search Bar section" });
     await user.click(search);
     await user.click(within(search).getByRole("button", { name: "Delete" }));
+    await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(sectionNames()).toEqual(["Hero Banner section"]);
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
@@ -86,6 +87,19 @@ describe("undo and redo", () => {
 
     // The modal hides the page from accessibility queries, so check the page itself.
     expect(useEditorStore.getState().sections.map((s) => s.type)).toEqual(["hero-banner", "search-bar"]);
+  });
+
+  it("ignores Ctrl+Z while the delete confirmation is open", async () => {
+    const user = setup(); // history: Hero Banner added, then Search Bar added
+    const search = screen.getByRole("group", { name: "Search Bar section" });
+    await user.click(search);
+    await user.click(within(search).getByRole("button", { name: "Delete" }));
+    await screen.findByRole("alertdialog");
+
+    await user.keyboard("{Control>}z{/Control}");
+
+    expect(useEditorStore.getState().sections.map((s) => s.type)).toEqual(["hero-banner", "search-bar"]);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 
   it("shows unsaved changes until undo returns to the saved page", async () => {

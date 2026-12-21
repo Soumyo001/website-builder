@@ -147,7 +147,13 @@ test("building, saving and previewing a page, start to finish", async ({ page })
 
     await sectionAction(tilesSections(page).nth(1), "Duplicate"); // a throwaway copy of Destin…
     await expect(tilesSections(page)).toHaveCount(4);
-    await sectionAction(tilesSections(page).nth(2), "Delete"); // …deleted again
+    const confirmDelete = page.getByRole("alertdialog", { name: "Delete this section?" });
+    await sectionAction(tilesSections(page).nth(2), "Delete"); // asks first: Cancel keeps it
+    await confirmDelete.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirmDelete).toBeHidden();
+    await expect(tilesSections(page)).toHaveCount(4);
+    await sectionAction(tilesSections(page).nth(2), "Delete"); // …and confirmed, it's deleted
+    await confirmDelete.getByRole("button", { name: "Delete" }).click();
     await expect(tilesSections(page)).toHaveCount(3);
     await expect.poll(() => headings(canvas)).toEqual(["Stays in Dhaka", "Stays in Destin", "Stays in Dhaka"]);
   });

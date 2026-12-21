@@ -174,7 +174,8 @@ components/
   settings/                 Shared settings-dialog shell, form field and the Location
                             field with suggestions
   preview/                  The visitor-facing page
-  ui/                       Base UI / shadcn primitives (button, dialog, input, select)
+  ui/                       Base UI / shadcn primitives (button, dialog, alert dialog,
+                            input, select)
 lib/
   types/                    Data model: sections and properties (Zod schemas + types)
   registry/                 Section registry and Add Element palette
@@ -195,7 +196,7 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 | Dashboard and top toolbar | `components/editor/editor-dashboard.tsx`, `top-bar.tsx`, `history-controls.tsx`, `device-switcher.tsx`, `save-status.tsx` | The shell only lays things out; state lives in the store |
 | Add Element panel and element registry | `components/editor/add-element-panel.tsx`, `palette-group.tsx`, `lib/registry/` | The panel is built from the registry; elements that aren't available yet are shown disabled |
 | Canvas and drag and drop | `components/editor/editor-dnd-provider.tsx`, `canvas.tsx`, `section-frame.tsx`, `lib/editor/dnd.ts` | One `DndContext` handles both "palette → canvas" and "reorder within the canvas" |
-| Section toolbar | `components/editor/section-toolbar.tsx` | Edit settings, Move up/down, Duplicate, Hide/Show, Delete; each calls one store action |
+| Section toolbar | `components/editor/section-toolbar.tsx`, `delete-section-dialog.tsx` | Edit settings, Move up/down, Duplicate, Hide/Show, Delete; each calls one store action. Delete asks for confirmation first |
 | Reusable section components | `components/sections/<type>/` | Each renderer takes `{ section, mode }` and has no knowledge of the editor |
 | Settings modals and validation | `components/settings/`, `components/sections/<type>/*-settings.tsx`, `schema.ts` | react-hook-form + the section's Zod schema; Apply saves to that one section |
 | Property data access | `app/api/properties/route.ts`, `lib/travel-api/`, `lib/api/properties-client.ts`, `use-properties.ts` | Server: TravelAPI → `Property`. Browser: TanStack Query, keyed by the section's settings |
@@ -214,7 +215,7 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   mutated, so the page counts as unsaved exactly when `sections` differs from the last saved array,
   and undoing back to the saved page clears "Unsaved changes" again. Use the top bar buttons or
   Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y (⌘ on macOS). The shortcuts are ignored while typing in a field or
-  while a settings dialog is open, so text fields keep their normal undo.
+  while any dialog is open, so text fields keep their normal undo.
 - **Export and import.** Export downloads the current page (unsaved changes included) as
   `website-builder-page-<date>.json`, in the same format as the saved page. Import reads a file with
   the same rules used for loading (`lib/persistence/layout-format.ts`): sections that can't be read
@@ -266,11 +267,11 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   TravelAPI client and mapping, the caches, and the `/api/properties` and `/api/locations` routes.
 - **End-to-end tests** (`e2e/user-flow.spec.ts`) drive a real browser with the mouse: drag Property
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
-  dragging, duplicate, move, hide/show and delete, save and refresh, check Preview, and switch device
-  sizes. Other tests drag in a Hero Banner and Search Bar and edit the hero (with undo and redo),
-  export a page and import it back, pick a location from the suggestions, and check that Slider View
-  scrolls with its arrows without making the page scroll sideways. `npm run test:e2e`
-  starts `npm run dev` itself, or reuses one already running on port 3000.
+  dragging, duplicate, move, hide/show and delete (cancelled once, then confirmed), save and refresh,
+  check Preview, and switch device sizes. Other tests drag in a Hero Banner and Search Bar and edit
+  the hero (with undo and redo), export a page and import it back, pick a location from the
+  suggestions, and check that Slider View scrolls with its arrows without making the page scroll
+  sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
   responses in `test/fixtures/travel-api/`, converted by the same code the server uses.
 
