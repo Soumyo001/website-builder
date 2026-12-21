@@ -6,28 +6,50 @@ import type { ViewType } from "./schema";
 import { RESPONSIVE_COLUMNS_CLASS, responsiveColumnsStyle } from "./responsive-columns";
 import { cn } from "@/lib/utils";
 
+const skeletonCard = "overflow-hidden rounded-[15px] bg-white shadow-[0_0_9px_0_rgba(0,0,0,0.15)]";
+const bone = "animate-pulse rounded bg-muted";
+
+/** The same parts as a loaded card, in grey. */
+function SkeletonDetails() {
+  return (
+    <div className="flex flex-1 flex-col justify-between gap-3 px-4 py-3">
+      <div className="space-y-2.5">
+        <div className={cn(bone, "h-3 w-1/5")} />
+        <div className={cn(bone, "h-4 w-11/12")} />
+        <div className={cn(bone, "h-4 w-2/3")} />
+        <div className={cn(bone, "h-3 w-1/2")} />
+        <div className={cn(bone, "h-5 w-2/5 rounded-full")} />
+        <div className={cn(bone, "h-3 w-3/5")} />
+        <div className="flex gap-1">
+          <div className={cn(bone, "h-5 w-20 rounded-full")} />
+          <div className={cn(bone, "h-5 w-16 rounded-full")} />
+        </div>
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <div className="space-y-1.5">
+          <div className={cn(bone, "h-5 w-24")} />
+          <div className={cn(bone, "h-3 w-28")} />
+        </div>
+        <div className={cn(bone, "h-9 w-37.5 max-w-[45%] rounded-md")} />
+      </div>
+    </div>
+  );
+}
+
 function SkeletonTile() {
   return (
-    <div className="overflow-hidden rounded-xl border">
-      <div className="aspect-4/3 animate-pulse bg-muted" />
-      <div className="space-y-2 p-3">
-        <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
-        <div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-1/3 animate-pulse rounded bg-muted" />
-      </div>
+    <div className={cn(skeletonCard, "flex min-h-120.5 flex-col")}>
+      <div className="h-50 animate-pulse bg-muted" />
+      <SkeletonDetails />
     </div>
   );
 }
 
 function SkeletonRow() {
   return (
-    <div className="flex overflow-hidden rounded-xl border">
-      <div className="min-h-32 w-32 shrink-0 animate-pulse bg-muted @md:w-48 @3xl:w-64" />
-      <div className="flex-1 space-y-2 p-4">
-        <div className="h-4 w-1/2 animate-pulse rounded bg-muted" />
-        <div className="h-3 w-1/3 animate-pulse rounded bg-muted" />
-        <div className="h-4 w-1/4 animate-pulse rounded bg-muted" />
-      </div>
+    <div className={cn(skeletonCard, "flex")}>
+      <div className="min-h-50 w-32 shrink-0 animate-pulse bg-muted @md:w-56 @3xl:w-90" />
+      <SkeletonDetails />
     </div>
   );
 }
@@ -39,7 +61,7 @@ export function LoadingState({ viewType, tilesPerRow, totalTiles }: { viewType: 
     <div role="status" aria-live="polite" aria-busy="true">
       <span className="sr-only">Loading properties…</span>
       {viewType === "list" ? (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-5">
           {Array.from({ length: count }, (_, i) => (
             <SkeletonRow key={i} />
           ))}
@@ -47,7 +69,7 @@ export function LoadingState({ viewType, tilesPerRow, totalTiles }: { viewType: 
       ) : (
         <div
           style={responsiveColumnsStyle(tilesPerRow)}
-          className={cn("grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4", RESPONSIVE_COLUMNS_CLASS)}
+          className={cn("grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-5", RESPONSIVE_COLUMNS_CLASS)}
         >
           {Array.from({ length: count }, (_, i) => (
             <SkeletonTile key={i} />

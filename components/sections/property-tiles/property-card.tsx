@@ -1,11 +1,26 @@
 "use client";
 
-import { BedDouble, MapPin, Star, Users } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
-import { formatPrice, pluralize } from "@/lib/format";
 import { PROPERTY_PLACEHOLDER_IMAGE, type Property } from "@/lib/types/property";
 import { cn } from "@/lib/utils";
+import {
+  Amenities,
+  AreaLine,
+  CoreFacts,
+  DealColumn,
+  FavoriteButton,
+  HighlightBadge,
+  PriceBlock,
+  ReviewLine,
+  TypeLine,
+} from "./property-card-parts";
+
+interface CardProps {
+  property: Property;
+  /** true where visitors see the page: the title and VIEW DEAL open the listing. */
+  interactive: boolean;
+}
 
 /** The property's photo, or a placeholder when it has none or the photo can't load. */
 function PropertyImage({ property, sizes }: { property: Property; sizes: string }) {
@@ -15,124 +30,101 @@ function PropertyImage({ property, sizes }: { property: Property; sizes: string 
       src={!failed && property.image ? property.image : PROPERTY_PLACEHOLDER_IMAGE}
       alt={property.title}
       fill
-      // The image service already sends resized 640×417 JPEGs.
+      // The image service already sends resized JPEGs.
       unoptimized
       sizes={sizes}
       onError={() => setFailed(true)}
-      className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+      className="object-cover transition-transform duration-300 group-hover/card:scale-104"
     />
   );
 }
 
-function Rating({ property }: { property: Property }) {
-  if (property.rating === null) {
-    return (
-      <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-medium text-accent-foreground">
-        New<span className="sr-only"> (no reviews yet) </span>
-      </span>
-    );
-  }
-  const rating = property.rating.toFixed(1);
-  const reviews = property.reviewCount;
+/** The photo with its badge and heart button: a fixed 200px tall, like rentbyowner.com. */
+function PhotoArea({ property, className, sizes }: { property: Property; className?: string; sizes: string }) {
   return (
-    <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
-      <Star aria-hidden className="size-3.5 fill-amber-400 text-amber-400" />
-      <span aria-hidden>{rating}</span>
-      <span className="sr-only">
-        Rated {rating} out of 5{reviews !== null && ` from ${reviews} ${reviews === 1 ? "review" : "reviews"}`}
-      </span>
-      {reviews !== null && (
-        <span aria-hidden className="text-xs font-normal text-muted-foreground">
-          ({reviews})
-        </span>
-      )}
-    </span>
+    <div className={cn("relative h-50 shrink-0 overflow-hidden bg-[rgb(231,230,230)]", className)}>
+      <PropertyImage property={property} sizes={sizes} />
+      {property.highlight && <HighlightBadge highlight={property.highlight} />}
+      <FavoriteButton title={property.title} />
+    </div>
   );
 }
 
-function Facts({ property }: { property: Property }) {
-  const { bedrooms, guests } = property;
-  if (bedrooms === null && guests === null) return null;
+/**
+ * The title. Where visitors see the page it links to the listing, and its link covers the whole
+ * card (the after: layer), so a click anywhere on the card opens it, as on rentbyowner.com.
+ */
+function Title({ property, interactive }: CardProps) {
+  const text = "line-clamp-2 text-[17px] leading-[21px] font-bold text-[rgb(16,24,40)] group-hover/card:underline";
   return (
-    <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-      {bedrooms !== null && (
-        <li className="flex items-center gap-1">
-          <BedDouble aria-hidden className="size-4" />
-          {bedrooms === 0 ? "Studio" : pluralize(bedrooms, "bedroom")}
-        </li>
+    <h3 className="mt-1 mb-2 min-h-10.5">
+      {interactive && property.dealUrl ? (
+        <a
+          href={property.dealUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(text, "outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline")}
+        >
+          {property.title}
+        </a>
+      ) : (
+        <span className={text}>{property.title}</span>
       )}
-      {guests !== null && (
-        <li className="flex items-center gap-1">
-          <Users aria-hidden className="size-4" />
-          {pluralize(guests, "guest")}
-        </li>
-      )}
-    </ul>
+    </h3>
   );
 }
 
-/** "Gulshan, Bangladesh" (the country is left out when the service doesn't give one). */
-function placeLine(property: Property): string {
-  return [property.location, property.country].filter(Boolean).join(", ");
-}
-
-function Price({ property, className }: { property: Property; className?: string }) {
+/** Everything below the photo: details on top, price and VIEW DEAL at the bottom. */
+function Details({ property, interactive, className }: CardProps & { className?: string }) {
   return (
-    <p className={className}>
-      <span className="text-base font-semibold">{formatPrice(property.price)}</span>
-      <span className="text-sm text-muted-foreground"> / night</span>
-    </p>
-  );
-}
-
-/** Vertical card: Row View and Slider View. */
-export function PropertyTile({ property, className }: { property: Property; className?: string }) {
-  return (
-    <article className={cn("group flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-xs", className)}>
-      <div className="relative aspect-4/3 overflow-hidden bg-muted">
-        <PropertyImage property={property} sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
-        <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-medium shadow-xs">
-          {property.type}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="line-clamp-1 font-semibold">{property.title}</h3>
-          <Rating property={property} />
+    <div className={cn("flex min-w-0 flex-1 flex-col justify-around", className)}>
+      <div className="flex min-h-51.25 flex-col px-4 py-3">
+        <TypeLine property={property} />
+        <Title property={property} interactive={interactive} />
+        <div className="mb-3">
+          <AreaLine property={property} />
         </div>
-        <p className="flex items-center gap-1 text-sm text-muted-foreground">
-          <MapPin aria-hidden className="size-3.5" />
-          {placeLine(property)}
-        </p>
-        <Facts property={property} />
-        <Price property={property} className="mt-auto pt-1" />
+        {property.rating !== null && (
+          <div className="pb-2.5">
+            <ReviewLine rating={property.rating} reviewCount={property.reviewCount} />
+          </div>
+        )}
+        <div className="pb-3">
+          <CoreFacts property={property} />
+        </div>
+        <Amenities amenities={property.amenities} />
       </div>
+      <div className="flex min-h-18.25 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 pb-2">
+        <PriceBlock price={property.price} />
+        <DealColumn property={property} interactive={interactive} />
+      </div>
+    </div>
+  );
+}
+
+const cardClasses =
+  "group/card relative overflow-hidden rounded-[15px] bg-white pb-1 text-left shadow-[0_0_9px_0_rgba(0,0,0,0.15)] transition-shadow duration-200 hover:shadow-[0_4px_15px_0_rgba(0,0,0,0.15)]";
+
+/** Row View and Slider View: photo on top, details below (482px tall, as on rentbyowner.com). */
+export function PropertyTile({ property, interactive, className }: CardProps & { className?: string }) {
+  return (
+    <article className={cn(cardClasses, "flex h-full min-h-120.5 flex-col", interactive && "cursor-pointer", className)}>
+      <PhotoArea property={property} className="rounded-t-lg" sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw" />
+      <Details property={property} interactive={interactive} />
     </article>
   );
 }
 
-/** Horizontal row: List View: image beside the details. */
-export function PropertyListItem({ property }: { property: Property }) {
+/** List View: the same card on its side, photo beside the details. */
+export function PropertyListItem({ property, interactive }: CardProps) {
   return (
-    <article className="group flex overflow-hidden rounded-xl border bg-card shadow-xs">
-      <div className="relative min-h-32 w-32 shrink-0 self-stretch overflow-hidden bg-muted @md:w-48 @3xl:w-64">
-        <PropertyImage property={property} sizes="(min-width: 768px) 256px, 128px" />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3 @md:p-4">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-primary">{property.type}</p>
-            <h3 className="line-clamp-2 font-semibold @md:text-lg">{property.title}</h3>
-          </div>
-          <Rating property={property} />
-        </div>
-        <p className="flex items-center gap-1 text-sm text-muted-foreground">
-          <MapPin aria-hidden className="size-3.5" />
-          {placeLine(property)}
-        </p>
-        <Facts property={property} />
-        <Price property={property} className="mt-auto pt-1 @md:text-right" />
-      </div>
+    <article className={cn(cardClasses, "flex", interactive && "cursor-pointer")}>
+      <PhotoArea
+        property={property}
+        className="h-auto min-h-50 w-32 self-stretch rounded-l-lg @md:w-56 @3xl:w-90"
+        sizes="(min-width: 768px) 360px, 128px"
+      />
+      <Details property={property} interactive={interactive} />
     </article>
   );
 }

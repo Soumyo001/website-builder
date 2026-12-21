@@ -61,31 +61,79 @@ describe("PropertyTilesSection: data", () => {
     expect(prices).toEqual([128, 207, 245]);
   });
 
-  it("shows each property's title, location, price, rating, image, bedrooms and guests", async () => {
+  it("shows each property's details the way rentbyowner.com does", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Destin" });
-    const card = (await cards()).find((c) => within(c).queryByRole("heading", { name: "St. Lucia 802" }));
+    const card = (await cards()).find((c) => within(c).queryByRole("heading", { name: "St. Lucia 802" }))!;
 
-    expect(card).toHaveTextContent("Destin, USA");
-    expect(card).toHaveTextContent("$292 / night");
-    expect(card).toHaveTextContent("Rated 5.0 out of 5 from 17 reviews");
-    expect(card).toHaveTextContent("2 bedrooms");
-    expect(card).toHaveTextContent("6 guests");
-    expect(within(card!).getByRole("img", { name: "St. Lucia 802" })).toHaveAttribute(
+    expect(within(card).getByRole("img", { name: "3-star property" })).toBeInTheDocument();
+    expect(card).toHaveTextContent("House");
+    expect(card).toHaveTextContent("Fort Walton Beach - Destin·Destin");
+    expect(card).toHaveTextContent("1.96 km to center");
+    expect(card).toHaveTextContent("10.0 out of 10Exceptional(17 Reviews)");
+    expect(card).toHaveTextContent("2 Bedrooms•2 Baths•6 Guests•1367 ft²");
+    expect(within(card).getByRole("list", { name: "Amenities" })).toHaveTextContent("Hot TubParking");
+    expect(card).toHaveTextContent("$292/night");
+    expect(card).toHaveTextContent("7 nights - $2,041");
+    expect(within(card).getByRole("img", { name: "Booking.com" })).toBeInTheDocument();
+    expect(within(card).getByRole("img", { name: "St. Lucia 802" })).toHaveAttribute(
       "src",
       "https://images.test/640x417/st-lucia-802-us-destin-bc-2478298-0.jpg",
     );
   });
 
-  it("marks a property without reviews as New and leaves out a missing guest count", async () => {
+  it("leaves out the review score and any facts the service doesn't send", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Destin", totalTiles: 1 });
     const [card] = await cards();
 
-    expect(card).toHaveTextContent("New (no reviews yet)");
-    expect(card).not.toHaveTextContent(/Rated/);
-    expect(card).toHaveTextContent("1 bedroom");
-    expect(card).not.toHaveTextContent(/guest/);
+    expect(card).not.toHaveTextContent(/Reviews?\)|out of 10/);
+    expect(card).toHaveTextContent("1 Bedroom•1 Bath");
+    expect(card).not.toHaveTextContent(/Guest|ft²/);
+    expect(within(card!).queryByRole("button", { name: "More amenities" })).not.toBeInTheDocument(); // only 2
+  });
+
+  it("shows the photo badge, the New tag and every amenity behind the … button", async () => {
+    mockPropertiesApi();
+    const user = userEvent.setup();
+    renderTiles({ location: "Destin" });
+    const all = await cards();
+    const byTitle = (title: string) => all.find((c) => within(c).queryByRole("heading", { name: title }))!;
+
+    expect(byTitle("Cozy Coastal Studio | Near Pool & Beach")).toHaveTextContent("Highly Rated");
+    expect(within(byTitle("Latitude! New! 8 Bed! Beach!")).getByText("New", { exact: true })).toBeInTheDocument();
+
+    const card = byTitle("St. Lucia 802");
+    await user.click(within(card).getByRole("button", { name: "More amenities" }));
+    expect(within(card).getByRole("list", { name: "All amenities" })).toHaveTextContent("Hot TubParkingPoolView");
+  });
+
+  it("saves a property to favourites with the heart button", async () => {
+    mockPropertiesApi();
+    const user = userEvent.setup();
+    renderTiles({ location: "Destin", totalTiles: 1 });
+    const [card] = await cards();
+
+    const heart = within(card!).getByRole("button", { name: /^Add .* to favourites$/ });
+    expect(heart).toHaveAttribute("aria-pressed", "false");
+    await user.click(heart);
+    expect(within(card!).getByRole("button", { name: /^Remove .* from favourites$/ })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("links the card to the listing for visitors, but not in the editor", async () => {
+    mockPropertiesApi();
+    const { unmount } = renderTiles({ location: "Destin", totalTiles: 1 }, "preview");
+    const [card] = await cards();
+    const deal = within(card!).getByRole("link", { name: /^View Deal/ });
+    expect(deal).toHaveAttribute("href", "https://www.vrbo.com/search?selected=&regionId=6023392");
+    expect(deal).toHaveAttribute("target", "_blank");
+    expect(within(card!).getByRole("link", { name: /^Remodeled/ })).toHaveAttribute("rel", "noopener noreferrer");
+    unmount();
+
+    renderTiles({ location: "Destin", totalTiles: 1 }, "editor");
+    const [editorCard] = await cards();
+    expect(within(editorCard!).queryAllByRole("link")).toHaveLength(0);
+    expect(editorCard).toHaveTextContent("View Deal");
   });
 
   it("uses the service's name for the place in the heading", async () => {
@@ -100,7 +148,7 @@ describe("PropertyTilesSection: data", () => {
   it("shows a placeholder when a photo fails to load", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Destin", totalTiles: 1 });
-    const image = within((await cards())[0]!).getByRole("img");
+    const image = within((await cards())[0]!).getByRole("img", { name: /^Remodeled/ });
 
     fireEvent.error(image);
 

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Property } from "@/lib/types/property";
+import type { Property, PropertyProvider } from "@/lib/types/property";
 import type { ImageBaseUrls } from "./config";
 
 /** One place's properties, already converted to our Property shape. */
@@ -28,11 +28,21 @@ export function buildImageUrl(name: string | undefined, bases: ImageBaseUrls): s
 // Optional fields fall back to "missing" when their value is malformed, instead of dropping the property.
 const optionalText = z.string().trim().min(1).optional().catch(undefined);
 const optionalCount = z.number().int().nonnegative().optional().catch(undefined);
+const optionalNumber = z.number().nonnegative().optional().catch(undefined);
+const optionalList = <T extends z.ZodType>(item: T) => z.array(item).optional().catch(undefined);
 
 const itemSchema = z.object({
   ID: z.string().min(1),
+  /** Which booking site the listing comes from. */
+  Feed: z.number().int().optional().catch(undefined),
   GeoInfo: z
-    .object({ City: optionalText, Country: optionalText, Display: optionalText })
+    .object({
+      City: optionalText,
+      Country: optionalText,
+      Display: optionalText,
+      DistanceFromCenter: optionalText,
+      Categories: optionalList(z.object({ Name: z.string().trim(), Type: z.string() }).catch({ Name: "", Type: "" })),
+    })
     .optional()
     .catch(undefined),
   Property: z.object({
@@ -41,13 +51,36 @@ const itemSchema = z.object({
     Price: z.number().positive(),
     /** The service rates out of 10. */
     ReviewScore: z.number().min(0).max(10).optional().catch(undefined),
+    StarRating: z.number().int().min(1).max(5).optional().catch(undefined),
     Counts: z
-      .object({ Bedroom: optionalCount, Reviews: optionalCount, Occupancy: optionalCount })
+      .object({
+        Bedroom: optionalCount,
+        Bathroom: optionalNumber,
+        Reviews: optionalCount,
+        Occupancy: optionalCount,
+      })
       .optional()
       .catch(undefined),
+    /** Square feet. */
+    RoomSize: optionalNumber,
     FeatureImage: optionalText,
+    PropertyHighlight: optionalText,
+    PropertyHighlightID: optionalText,
+    TopListedAmenities: optionalList(
+      z.object({ ID: z.string().trim().min(1), Name: z.string().trim().min(1) }).nullable().catch(null),
+    ),
   }),
+  Partner: z.object({ URL: optionalText }).optional().catch(undefined),
 });
+
+/** The TravelAPI's feed numbers for each booking site. */
+const PROVIDER_BY_FEED: Record<number, PropertyProvider> = { 11: "booking", 12: "vrbo", 24: "expedia" };
+
+/** The highlight the service sends for a recently listed property; it becomes the "New" tag. */
+const NEW_PROPERTY_HIGHLIGHT_ID = "8";
+
+/** Country and state are left out: the card shows the wider area and the neighbourhood. */
+const BROAD_AREA_TYPES = new Set(["country", "state"]);
 
 const categorySchema = z.object({
   GeoInfo: z
@@ -76,16 +109,31 @@ function lastPart(display: string | undefined): string | undefined {
   return display?.split(",").at(-1)?.trim() || undefined;
 }
 
+/** Only http(s) links are kept for the deal button. */
+function dealLink(url: string | undefined): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
+/** "Orlando", "Windsor Hills": the last two areas below country and state, without repeats. */
+function areaNames(categories: { Name: string; Type: string }[] | undefined): string[] {
+  const names = (categories ?? [])
+    .filter((category) => category.Name && !BROAD_AREA_TYPES.has(category.Type))
+    .map((category) => category.Name);
+  return [...new Set(names)].slice(-2);
+}
+
 /** Converts one TravelAPI item to a Property, or null if it lacks a name or a price. */
 export function toProperty(raw: unknown, images: ImageBaseUrls, place: string | null): Property | null {
   const parsed = itemSchema.safeParse(raw);
   if (!parsed.success) return null;
-  const { ID, GeoInfo: geo, Property: p } = parsed.data;
+  const { ID, Feed, GeoInfo: geo, Property: p, Partner } = parsed.data;
 
   // "Display" is the tidiest place name ("Gulshan, Dhaka, Dhaka Division, Bangladesh");
   // "City" can be upper case or in another script ("DHAKA", "ঢাকা").
   const location = firstPart(geo?.Display) ?? tidyName(geo?.City) ?? place ?? "Unknown area";
   const occupancy = p.Counts?.Occupancy;
+  const isNew = p.PropertyHighlightID === NEW_PROPERTY_HIGHLIGHT_ID;
+  const roomSize = p.RoomSize === undefined ? 0 : Math.round(p.RoomSize);
 
   return {
     id: ID,
@@ -94,11 +142,26 @@ export function toProperty(raw: unknown, images: ImageBaseUrls, place: string | 
     country: geo?.Country ?? (geo?.Display?.includes(",") ? lastPart(geo.Display) : undefined) ?? "",
     type: p.PropertyType ?? "Stay",
     price: p.Price,
-    rating: p.ReviewScore === undefined ? null : Math.round(p.ReviewScore * 5) / 10, // out of 10 → out of 5
+    rating: p.ReviewScore === undefined ? null : Math.round(p.ReviewScore * 10) / 10,
     reviewCount: p.Counts?.Reviews ?? null,
     image: buildImageUrl(p.FeatureImage, images),
     bedrooms: p.Counts?.Bedroom ?? null,
+    baths: p.Counts?.Bathroom ?? null,
     guests: occupancy ? occupancy : null,
+    areaSqFt: roomSize > 0 ? roomSize : null,
+    stars: p.StarRating ?? null,
+    areas: areaNames(geo?.Categories),
+    distance: geo?.DistanceFromCenter ?? null,
+    highlight:
+      p.PropertyHighlight && p.PropertyHighlightID && !isNew
+        ? { id: p.PropertyHighlightID, label: p.PropertyHighlight }
+        : null,
+    isNew,
+    amenities: (p.TopListedAmenities ?? [])
+      .filter((amenity) => amenity !== null)
+      .map((amenity) => ({ id: amenity.ID, name: amenity.Name })),
+    provider: (Feed !== undefined && PROVIDER_BY_FEED[Feed]) || null,
+    dealUrl: dealLink(Partner?.URL),
   };
 }
 

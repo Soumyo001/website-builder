@@ -10,19 +10,21 @@ import { RESPONSIVE_COLUMNS_CLASS, responsiveColumnsStyle } from "./responsive-c
 interface ViewProps {
   properties: Property[];
   tilesPerRow: number;
+  /** true where visitors see the page: cards link to their listings. */
+  interactive: boolean;
 }
 
 /** Row View: a grid whose column count comes from "Tiles Per Row". */
-export function RowView({ properties, tilesPerRow }: ViewProps) {
+export function RowView({ properties, tilesPerRow, interactive }: ViewProps) {
   return (
     <ul
       data-view="row"
       style={responsiveColumnsStyle(tilesPerRow)}
-      className={cn("grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4", RESPONSIVE_COLUMNS_CLASS)}
+      className={cn("grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-5", RESPONSIVE_COLUMNS_CLASS)}
     >
       {properties.map((property) => (
         <li key={property.id}>
-          <PropertyTile property={property} />
+          <PropertyTile property={property} interactive={interactive} />
         </li>
       ))}
     </ul>
@@ -30,12 +32,12 @@ export function RowView({ properties, tilesPerRow }: ViewProps) {
 }
 
 /** List View: vertically stacked rows, image beside the details. */
-export function ListView({ properties }: { properties: Property[] }) {
+export function ListView({ properties, interactive }: Omit<ViewProps, "tilesPerRow">) {
   return (
-    <ul data-view="list" className="flex flex-col gap-3">
+    <ul data-view="list" className="flex flex-col gap-5">
       {properties.map((property) => (
         <li key={property.id}>
-          <PropertyListItem property={property} />
+          <PropertyListItem property={property} interactive={interactive} />
         </li>
       ))}
     </ul>
@@ -54,7 +56,7 @@ const sliderButtonClasses =
  * "Tiles Per Row" sets how many cards are visible at once (capped on narrow canvases).
  * Native scrolling keeps touch swipe, trackpad and keyboard scrolling working too.
  */
-export function SliderView({ properties, tilesPerRow }: ViewProps) {
+export function SliderView({ properties, tilesPerRow, interactive }: ViewProps) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -113,7 +115,7 @@ export function SliderView({ properties, tilesPerRow }: ViewProps) {
         onScroll={updateEdges}
         style={responsiveColumnsStyle(tilesPerRow)}
         className={cn(
-          "relative flex snap-x snap-mandatory scrollbar-none gap-4 overflow-x-auto scroll-smooth outline-none focus-visible:ring-3 focus-visible:ring-ring/40 motion-reduce:scroll-auto",
+          "relative flex snap-x snap-mandatory scrollbar-none gap-5 overflow-x-auto scroll-smooth outline-none focus-visible:ring-3 focus-visible:ring-ring/40 motion-reduce:scroll-auto",
           RESPONSIVE_COLUMNS_CLASS,
         )}
       >
@@ -123,10 +125,11 @@ export function SliderView({ properties, tilesPerRow }: ViewProps) {
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${properties.length}`}
-            // Width = (track width − gaps) / visible cards, with gap-4 = 1rem.
-            className="shrink-0 grow-0 basis-[calc((100%-(var(--cols)-1)*1rem)/var(--cols))] snap-start"
+            // Width = (track width − gaps) / visible cards, with gap-5 = 1.25rem (20px, as on rentbyowner.com).
+            // py-3 leaves room for the cards' shadow, which the track would otherwise cut off.
+            className="shrink-0 grow-0 basis-[calc((100%-(var(--cols)-1)*1.25rem)/var(--cols))] snap-start py-3"
           >
-            <PropertyTile property={property} />
+            <PropertyTile property={property} interactive={interactive} />
           </li>
         ))}
       </ul>

@@ -32,7 +32,7 @@ describe("toPlaceListings", () => {
     expect(listings?.properties).toHaveLength(12);
   });
 
-  it("maps a property's fields (rating out of 10 → out of 5)", () => {
+  it("maps a property's fields", () => {
     expect(byId(toPlaceListings(destin, images), "BC-2478298")).toEqual({
       id: "BC-2478298",
       title: "St. Lucia 802",
@@ -40,26 +40,67 @@ describe("toPlaceListings", () => {
       country: "USA",
       type: "House",
       price: 291.52,
-      rating: 5,
+      rating: 10,
       reviewCount: 17,
       image: "https://img.test/640x417/st-lucia-802-us-destin-bc-2478298-0.jpg",
       bedrooms: 2,
+      baths: 2,
       guests: 6,
+      areaSqFt: 1367,
+      stars: 3,
+      areas: ["Fort Walton Beach - Destin", "Destin"],
+      distance: "1.96 km",
+      highlight: null,
+      isNew: false,
+      amenities: [
+        { id: "6", name: "Hot Tub" },
+        { id: "10", name: "Parking" },
+        { id: "12", name: "Pool" },
+        { id: "15", name: "View" },
+      ],
+      provider: "booking",
+      dealUrl: "https://www.booking.com/hotel/us/st-lucia-802.html?aid=affiliate_id",
     });
     expect(byId(toPlaceListings(destin, images), "EP-21978374")).toMatchObject({
       location: "Holiday Isle",
-      rating: 4.7,
+      rating: 9.4,
+      highlight: { id: "3", label: "Highly Rated" },
+      provider: "expedia",
       image: expect.stringMatching(/^https:\/\/img\.test\/jpg\/640x417\/AzRT8x/),
     });
   });
 
-  it("keeps a property whose rating, reviews or guest count are missing", () => {
+  it("keeps a property whose rating, reviews, guest count or size are missing", () => {
     expect(byId(toPlaceListings(destin, images), "HA-3213564637")).toMatchObject({
       rating: null,
       reviewCount: null,
       guests: null,
+      areaSqFt: null,
+      stars: null,
+      highlight: null,
       bedrooms: 1,
+      provider: "vrbo",
     });
+  });
+
+  it("shows a recently listed property as New instead of as a photo badge", () => {
+    expect(byId(toPlaceListings(destin, images), "HA-3215128101")).toMatchObject({ isNew: true, highlight: null });
+    expect(byId(toPlaceListings(dhaka, images), "HA-3215363555")).toMatchObject({
+      isNew: false,
+      highlight: { id: "5", label: "Price Dropped" },
+    });
+  });
+
+  it("names the wider area and the neighbourhood, below country and state", () => {
+    const listings = toPlaceListings(dhaka, images);
+    expect(byId(listings, "HA-3214317206")?.areas).toEqual(["Dhaka", "Banani"]);
+    expect(byId(listings, "HA-3213429296")?.areas).toEqual(["Dhaka"]); // no neighbourhood given
+  });
+
+  it("keeps only http(s) deal links and known booking sites", () => {
+    const item = (Feed: number, URL: string) => ({ ID: "x", Feed, Property: { PropertyName: "A", Price: 10 }, Partner: { URL } });
+    expect(toProperty(item(12, "https://www.vrbo.com/1"), images, null)).toMatchObject({ provider: "vrbo", dealUrl: "https://www.vrbo.com/1" });
+    expect(toProperty(item(99, "javascript:alert(1)"), images, null)).toMatchObject({ provider: null, dealUrl: null });
   });
 
   it("takes the area from the tidy display name, not the raw city", () => {
@@ -97,8 +138,14 @@ describe("toPlaceListings", () => {
       type: "Stay",
       rating: null,
       bedrooms: null,
+      baths: null,
       guests: null,
       image: null,
+      areas: [],
+      amenities: [],
+      provider: null,
+      dealUrl: null,
+      isNew: false,
     });
   });
 

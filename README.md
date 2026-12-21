@@ -58,7 +58,7 @@ interface PageLayout { version: 1; savedAt: string; sections: Section[] } // arr
 - **Settings live on the section.** Two Property Tiles sections each own their own settings object, so updating one can never affect the other.
 - **Validation:** each section type's settings are described by a Zod schema (`components/sections/<type>/schema.ts`), which provides both the TypeScript type (`z.infer`) and runtime validation when loading a saved layout.
 - **Property Tiles:** `location: ""` means "not configured yet" (dropped, but the preferences form hasn't been applied). `sort: null` means no sort selected. Tiles Per Row is 1–6 and Total Tiles is 1–24.
-- **Property data** has its own contract in `lib/types/property.ts`: `Property` (id, title, location, country, type, price, rating, reviewCount, image, bedrooms, guests; the last five can be `null` when the service doesn't provide them) and `PropertiesResponse` (`{ place, items, total }`). The browser validates every response against these Zod schemas.
+- **Property data** has its own contract in `lib/types/property.ts`: `Property` (id, title, type, price, image, rating out of 10, reviewCount, bedrooms, baths, guests, areaSqFt, stars, areas, distance, highlight, isNew, amenities, provider, dealUrl, plus location and country; anything the service doesn't send is `null` or empty) and `PropertiesResponse` (`{ place, items, total }`). The browser validates every response against these Zod schemas.
 
 ### Section registry (extensibility)
 
@@ -97,8 +97,13 @@ The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`
 |---|---|
 | title, type, price | `PropertyName`, `PropertyType`, `Price` (no currency is sent; shown as USD per night) |
 | location | the area from the item's display name ("Gulshan, …" → "Gulshan"), plus its country |
-| rating, reviews | `ReviewScore` (out of 10, halved to out of 5), `Counts.Reviews`. A property without reviews shows **New** |
-| bedrooms, guests | `Counts.Bedroom`, `Counts.Occupancy` (left out when missing) |
+| rating, reviews | `ReviewScore` (out of 10) with a word for it (Exceptional, Fabulous, Excellent, Very Good, Good, Average), `Counts.Reviews`. Left out when there are no reviews |
+| bedrooms, baths, guests, size | `Counts.Bedroom`, `Counts.Bathroom`, `Counts.Occupancy`, `RoomSize` in ft² (each left out when missing) |
+| stars | `StarRating`, shown as ★ before the type |
+| areas, distance | the last two of `GeoInfo.Categories` below country and state ("Orlando · Windsor Hills"), `DistanceFromCenter` |
+| photo badge, New | `PropertyHighlight` ("Highly Rated", "Price Dropped", …) as a pill on the photo; "New Property" becomes a green **New** tag instead |
+| amenities | `TopListedAmenities`: two as chips, all of them behind the **…** button |
+| booking site, deal link | `Feed` (12 Vrbo, 11 Booking.com, 24 Expedia) for the logo, `Partner.URL` (http(s) only) for VIEW DEAL |
 | image | `FeatureImage`: a file name and an opaque token each have their own base URL. A placeholder is shown if there's no photo or it fails to load |
 
 - **Sorting and Total Tiles:** the TravelAPI has no sorting or paging and always returns the first
@@ -170,7 +175,8 @@ components/
                             settings form and registry definition
     hero-banner/
     search-bar/
-    property-tiles/         + cards, Row/Slider/List views, loading/empty/error states
+    property-tiles/         + cards and their parts, Row/Slider/List views,
+                            loading/empty/error states
   settings/                 Shared settings-dialog shell, form field and the Location
                             field with suggestions
   preview/                  The visitor-facing page
@@ -244,6 +250,14 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   and renders the chosen view. Slider View moves with its arrow buttons (no visible scrollbar; swipe,
   trackpad and keyboard scrolling still work), and slides outside the track are clipped, so they
   never make the page itself scroll sideways.
+- **Property cards.** The cards follow rentbyowner.com's property tiles, measured from the live
+  site: a 482px card with 15px corners and a soft shadow, a photo that is always 200px tall (cropped
+  to fit), 20px between cards, then type, title (two lines at most), areas, review score, facts,
+  amenities, price per night with a 7-night total, and the booking site's logo above VIEW DEAL.
+  Hovering a card deepens its shadow, zooms the photo slightly and underlines the title. Where
+  visitors see the page, the whole card opens the listing in a new tab; in the editor nothing on a
+  card is a link, so clicking it selects the section. The provider logos and the amenity and badge
+  icons in `public/images/` are copies of rentbyowner.com's own files.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a
@@ -282,5 +296,7 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   applies to those 24. Some places have no slug in the service and show "No properties found".
 - The property cache is in the server's memory, so each server instance has its own.
 - The Search Bar section is presentational: it acknowledges a search but has no search results page.
+- Prices are shown in US dollars and the stay total is for 7 nights: the TravelAPI sends no currency
+  and the page has no travel dates. The heart on a card is kept only until the page is reloaded.
 - Greyed-out elements in the Add Element panel, including the Layout group (columns, container,
   div), are shown but not available yet, so sections are stacked one per row.

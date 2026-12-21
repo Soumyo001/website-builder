@@ -99,11 +99,11 @@ function PropertyResults({ sectionId, settings, mode }: { sectionId: string; set
       ) : data.items.length === 0 ? (
         <EmptyState location={label} {...(isEditor ? { onEditPreferences: () => openSettings(sectionId) } : {})} />
       ) : viewType === "slider" ? (
-        <SliderView properties={data.items} tilesPerRow={tilesPerRow} />
+        <SliderView properties={data.items} tilesPerRow={tilesPerRow} interactive={!isEditor} />
       ) : viewType === "list" ? (
-        <ListView properties={data.items} />
+        <ListView properties={data.items} interactive={!isEditor} />
       ) : (
-        <RowView properties={data.items} tilesPerRow={tilesPerRow} />
+        <RowView properties={data.items} tilesPerRow={tilesPerRow} interactive={!isEditor} />
       )}
     </section>
   );
