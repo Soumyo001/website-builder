@@ -113,7 +113,7 @@ export function SliderView({ properties, tilesPerRow }: ViewProps) {
         onScroll={updateEdges}
         style={responsiveColumnsStyle(tilesPerRow)}
         className={cn(
-          "flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2 outline-none scrollbar-thin focus-visible:ring-3 focus-visible:ring-ring/40 motion-reduce:scroll-auto",
+          "relative flex snap-x snap-mandatory scrollbar-none gap-4 overflow-x-auto scroll-smooth outline-none focus-visible:ring-3 focus-visible:ring-ring/40 motion-reduce:scroll-auto",
           RESPONSIVE_COLUMNS_CLASS,
         )}
       >

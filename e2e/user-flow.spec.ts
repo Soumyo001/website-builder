@@ -281,3 +281,32 @@ test("location suggestions while typing", async ({ page }) => {
   await expect(modal).toBeHidden();
   await expect(tilesSections(page).first().getByRole("heading", { level: 2 })).toHaveText("Stays in Dhaka");
 });
+
+test("slider view: arrows only, and the page never scrolls sideways", async ({ page }) => {
+  await stubPropertyData(page);
+  await page.goto("/");
+  await dragFromPanel(page, "Property Tiles");
+  await fillPreferences(page, { location: "Destin", filter: "Rating", view: "Slider View", perRow: 3, total: 9 });
+
+  const pageScrollsSideways = () =>
+    page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+  const track = page.locator('[data-view="slider"]');
+  const previous = page.getByRole("button", { name: "Previous properties" });
+  const next = page.getByRole("button", { name: "Next properties" });
+
+  await expect(track.getByRole("article")).toHaveCount(9);
+  await expect(track).toHaveCSS("scrollbar-width", "none");
+  expect(await pageScrollsSideways()).toBe(false);
+
+  // The arrows move the slider.
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect.poll(() => track.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(previous).toBeEnabled();
+
+  // Slides scrolled out of view must not make the visitor's page wider either.
+  await page.getByRole("link", { name: "Preview" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+  await expect(page.locator('[data-view="slider"]').getByRole("article")).toHaveCount(9);
+  expect(await pageScrollsSideways()).toBe(false);
+});

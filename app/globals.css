@@ -78,3 +78,11 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Scrollable, but without a visible scrollbar (the Slider View uses its arrow buttons instead). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

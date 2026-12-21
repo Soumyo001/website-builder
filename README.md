@@ -240,7 +240,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 - **Property Tiles data.** A configured section calls `useProperties({ location, sort, limit })`. The
   query key is built from those values, so sections with identical settings share a request and any
   change refetches automatically. The section then shows the loading, empty, error or result state,
-  and renders the chosen view.
+  and renders the chosen view. Slider View moves with its arrow buttons (no visible scrollbar; swipe,
+  trackpad and keyboard scrolling still work), and slides outside the track are clipped, so they
+  never make the page itself scroll sideways.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a
@@ -266,7 +268,8 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
   dragging, duplicate, move, hide/show and delete, save and refresh, check Preview, and switch device
   sizes. Other tests drag in a Hero Banner and Search Bar and edit the hero (with undo and redo),
-  export a page and import it back, and pick a location from the suggestions. `npm run test:e2e`
+  export a page and import it back, pick a location from the suggestions, and check that Slider View
+  scrolls with its arrows without making the page scroll sideways. `npm run test:e2e`
   starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
   responses in `test/fixtures/travel-api/`, converted by the same code the server uses.
