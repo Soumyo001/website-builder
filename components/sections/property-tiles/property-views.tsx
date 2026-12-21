@@ -126,8 +126,8 @@ export function SliderView({ properties, tilesPerRow, interactive }: ViewProps) 
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${properties.length}`}
             // Width = (track width − gaps) / visible cards, with gap-5 = 1.25rem (20px, as on rentbyowner.com).
-            // py-3 leaves room for the cards' shadow, which the track would otherwise cut off.
-            className="shrink-0 grow-0 basis-[calc((100%-(var(--cols)-1)*1.25rem)/var(--cols))] snap-start py-3"
+            // min-w-0 keeps every slide that width, even when a card holds a long word.
+            className="min-w-0 shrink-0 grow-0 basis-[calc((100%-(var(--cols)-1)*1.25rem)/var(--cols))] snap-start py-3"
           >
             <PropertyTile property={property} interactive={interactive} />
           </li>

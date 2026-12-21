@@ -107,8 +107,7 @@ The browser only ever calls our own `GET /api/properties?location=&sort=&limit=`
 | image | `FeatureImage`: a file name and an opaque token each have their own base URL. A placeholder is shown if there's no photo or it fails to load |
 
 - **Sorting and Total Tiles:** the TravelAPI has no sorting or paging and always returns the first
-  24 properties of a place. Our route sorts those and then applies Total Tiles, so the header reads
-  e.g. "Showing 6 of 24 stays": it counts only what can actually be sorted.
+  24 properties of a place. Our route sorts those and then applies Total Tiles.
 - **Caching:** each place's properties are kept in server memory for 5 minutes, keyed by place, so
   changing a section's sort, view or Total Tiles is instant. Sections asking for the same place at
   the same moment share one lookup, and failures are not cached.
@@ -256,8 +255,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   amenities, price per night with a 7-night total, and the booking site's logo above VIEW DEAL.
   Hovering a card deepens its shadow, zooms the photo slightly and underlines the title. Where
   visitors see the page, the whole card opens the listing in a new tab; in the editor nothing on a
-  card is a link, so clicking it selects the section. The provider logos and the amenity and badge
-  icons in `public/images/` are copies of rentbyowner.com's own files.
+  card is a link, so clicking it selects the section. Every card in a row or slider has the same
+  width, however long its title. The booking sites' logos in `public/images/providers/` are copies
+  of rentbyowner.com's own files; the amenity and badge icons are lucide-react icons.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a

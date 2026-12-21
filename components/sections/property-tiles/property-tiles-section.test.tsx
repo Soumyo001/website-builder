@@ -40,15 +40,13 @@ describe("PropertyTilesSection: data", () => {
 
     expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
     expect(await cards()).toHaveLength(8);
-    expect(screen.getByText("Showing 8 of 8 stays")).toBeInTheDocument();
   });
 
-  it("never renders more than Total Tiles, and reports how many were available", async () => {
+  it("never renders more than Total Tiles", async () => {
     mockPropertiesApi();
     renderTiles({ location: "Destin", totalTiles: 4 });
 
     expect(await cards()).toHaveLength(4);
-    expect(screen.getByText("Showing 4 of 12 stays")).toBeInTheDocument();
   });
 
   it("asks our API for the section's location, sort and limit", async () => {
@@ -260,7 +258,6 @@ describe("PropertyTilesSection: editor vs preview", () => {
     renderTiles({ sort: "rating-desc" }, "preview");
     await cards();
     expect(screen.queryByRole("list", { name: "Applied preferences" })).not.toBeInTheDocument();
-    expect(screen.getByText(/Sorted by Rating/)).toBeInTheDocument();
   });
 
   it("renders nothing for an unconfigured section in preview", () => {

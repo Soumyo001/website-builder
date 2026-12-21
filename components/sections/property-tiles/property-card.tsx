@@ -55,7 +55,8 @@ function PhotoArea({ property, className, sizes }: { property: Property; classNa
  * card (the after: layer), so a click anywhere on the card opens it, as on rentbyowner.com.
  */
 function Title({ property, interactive }: CardProps) {
-  const text = "line-clamp-2 text-[17px] leading-[21px] font-bold text-[rgb(16,24,40)] group-hover/card:underline";
+  const text =
+    "line-clamp-2 text-[17px] leading-[21px] font-bold wrap-anywhere text-[rgb(16,24,40)] group-hover/card:underline";
   return (
     <h3 className="mt-1 mb-2 min-h-10.5">
       {interactive && property.dealUrl ? (

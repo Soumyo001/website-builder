@@ -6,6 +6,7 @@ import { useId, useState, type CSSProperties } from "react";
 import { formatPrice, ratingLabel } from "@/lib/format";
 import type { Property, PropertyProvider } from "@/lib/types/property";
 import { cn } from "@/lib/utils";
+import { AmenityIcon, HighlightIcon } from "./listing-icons";
 
 /** Card colours and sizes, measured from rentbyowner.com's property tiles. */
 export const CARD = {
@@ -17,8 +18,6 @@ export const CARD = {
 /** Nights in the stay total shown under the nightly price. */
 export const STAY_NIGHTS = 7;
 
-const ICONS = "/images/listing-icons";
-
 /** Our copies of the booking sites' logos, at the size the card shows them. */
 const PROVIDER_LOGOS: Record<PropertyProvider, { src: string; alt: string; width: number; height: number }> = {
   vrbo: { src: "/images/providers/vrbo.svg", alt: "Vrbo", width: 46, height: 16 },
@@ -28,21 +27,13 @@ const PROVIDER_LOGOS: Record<PropertyProvider, { src: string; alt: string; width
 
 /** Badge colours per highlight id (3 Highly Rated, 5 Price Dropped, 6 Frequently Viewed, 7 Top % in area). */
 const HIGHLIGHT_STYLES: Record<string, CSSProperties> = {
+  "1": { color: "rgb(124,58,237)", backgroundColor: "rgb(245,243,255)" },
   "3": { color: "#fff", backgroundImage: "linear-gradient(268deg, rgb(232,187,18) -7.44%, rgb(190,142,35) 104.02%)" },
+  "4": { color: "rgb(120,53,15)", backgroundColor: "rgb(254,243,199)" },
   "5": { color: "rgb(14,116,144)", backgroundColor: "rgb(236,254,255)" },
   "6": { color: "rgb(217,119,6)", backgroundColor: "rgb(255,251,235)" },
-  "7": { color: "rgb(120,53,15)", backgroundColor: "rgb(254,243,199)" },
+  "7": { color: "rgb(194,65,12)", backgroundColor: "rgb(255,247,237)" },
 };
-
-/** A small icon from public/, hidden if the file is missing rather than shown broken. */
-function ListingIcon({ src, className }: { src: string; className?: string }) {
-  const [missing, setMissing] = useState(false);
-  if (missing) return null;
-  return (
-    // eslint-disable-next-line @next/next/no-img-element -- tiny decorative SVGs, nothing to optimise
-    <img src={src} alt="" aria-hidden onError={() => setMissing(true)} className={cn("h-3 w-auto shrink-0", className)} />
-  );
-}
 
 /** "Highly Rated", "Price Dropped"…: the pill at the top left of the photo. */
 export function HighlightBadge({ highlight }: { highlight: NonNullable<Property["highlight"]> }) {
@@ -51,7 +42,7 @@ export function HighlightBadge({ highlight }: { highlight: NonNullable<Property[
       style={HIGHLIGHT_STYLES[highlight.id] ?? { color: "rgb(16,24,40)", backgroundColor: "#fff" }}
       className="absolute top-2.5 left-2 z-10 flex h-[26px] max-w-[calc(100%-4rem)] items-center gap-1.5 rounded-full px-[13px] py-1.5 text-[11px] leading-[14px] font-semibold"
     >
-      <ListingIcon src={`${ICONS}/highlight${highlight.id}.svg`} className="size-[13px]" />
+      <HighlightIcon id={highlight.id} className="size-3.25 shrink-0" />
       <span className="truncate">{highlight.label}</span>
     </span>
   );
@@ -165,13 +156,13 @@ export function CoreFacts({ property }: { property: Property }) {
 }
 
 const chipClasses =
-  "flex h-[22px] shrink-0 items-center gap-1 rounded-full border border-[rgb(226,232,240)] bg-[rgb(248,250,252)] px-[9px] py-1 text-[11px] leading-[15px] font-medium whitespace-nowrap text-[rgb(71,85,105)]";
+  "flex h-[22px] min-w-0 items-center gap-1 rounded-full border border-[rgb(226,232,240)] bg-[rgb(248,250,252)] px-[9px] py-1 text-[11px] leading-[15px] font-medium whitespace-nowrap text-[rgb(71,85,105)]";
 
 function AmenityChip({ amenity }: { amenity: Property["amenities"][number] }) {
   return (
     <li className={chipClasses}>
-      <ListingIcon src={`${ICONS}/amenity${amenity.id}.svg`} />
-      {amenity.name}
+      <AmenityIcon id={amenity.id} className="size-3 shrink-0 text-[rgb(148,163,184)]" />
+      <span className="truncate">{amenity.name}</span>
     </li>
   );
 }

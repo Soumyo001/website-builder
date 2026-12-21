@@ -79,12 +79,6 @@ function PropertyResults({ sectionId, settings, mode }: { sectionId: string; set
           <MapPin aria-hidden className="size-5 text-primary" />
           Stays in {label}
         </h2>
-        {data && data.items.length > 0 && (
-          <p className="text-sm text-muted-foreground">
-            Showing {data.items.length} of {data.total} {data.total === 1 ? "stay" : "stays"}
-            {sort && ` · Sorted by ${sortLabel(sort)}`}
-          </p>
-        )}
         {isEditor && <PreferenceChips settings={settings} />}
       </header>
 

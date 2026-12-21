@@ -288,8 +288,13 @@ test("location suggestions while typing", async ({ page }) => {
   await expect(tilesSections(page).first().getByRole("heading", { level: 2 })).toHaveText("Stays in Dhaka");
 });
 
-test("slider view: arrows only, and the page never scrolls sideways", async ({ page }) => {
+test("slider view: arrows only, same-width cards, and the page never scrolls sideways", async ({ page }) => {
   await stubPropertyData(page);
+  await page.route("**/api/properties?*", (route) => {
+    const data = fakePropertiesResponse(new URL(route.request().url()).searchParams);
+    data.items[0] = { ...data.items[0]!, title: "LUX,Hot Tub,ATV,Hiking,Pickleball,Firepit,Arcade" };
+    return route.fulfill({ json: data });
+  });
   await page.goto("/");
   await dragFromPanel(page, "Property Tiles");
   await fillPreferences(page, { location: "Destin", filter: "Rating", view: "Slider View", perRow: 3, total: 9 });
@@ -303,6 +308,15 @@ test("slider view: arrows only, and the page never scrolls sideways", async ({ p
   await expect(track.getByRole("article")).toHaveCount(9);
   await expect(track).toHaveCSS("scrollbar-width", "none");
   expect(await pageScrollsSideways()).toBe(false);
+
+  // Every card is the same width, on every device size.
+  const cardWidths = () =>
+    track.getByRole("article").evaluateAll((cards) => cards.map((card) => Math.round(card.getBoundingClientRect().width)));
+  for (const device of ["Desktop view", "Tablet view", "Mobile view"]) {
+    await page.getByRole("button", { name: device }).click();
+    await expect.poll(async () => new Set(await cardWidths()).size, { message: device }).toBe(1);
+  }
+  await page.getByRole("button", { name: "Desktop view" }).click();
 
   // The arrows move the slider.
   await expect(previous).toBeDisabled();
