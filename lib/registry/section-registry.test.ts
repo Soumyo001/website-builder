@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { columnsWith } from "@/test/columns";
 import { PALETTE_GROUPS, getPaletteItems } from "./palette";
 import {
   createSection,
   getAllSectionDefinitions,
   getSectionDefinition,
   isSectionType,
+  parseSection,
 } from "./section-registry";
 
 describe("section registry", () => {
-  it("registers the three required section types", () => {
+  it("registers every section type", () => {
     const types = getAllSectionDefinitions().map((d) => d.type);
-    expect(types).toEqual(expect.arrayContaining(["hero-banner", "search-bar", "property-tiles", "text"]));
+    expect(types).toEqual(
+      expect.arrayContaining(["hero-banner", "search-bar", "property-tiles", "text", "two-columns", "three-columns"]),
+    );
   });
 
   it("gives every section type default settings that pass its own schema", () => {
@@ -34,6 +38,12 @@ describe("section registry", () => {
     expect(getSectionDefinition("text").openSettingsOnDrop).toBe(true);
     expect(getSectionDefinition("hero-banner").openSettingsOnDrop).toBe(false);
     expect(getSectionDefinition("search-bar").openSettingsOnDrop).toBe(false);
+    expect(getSectionDefinition("two-columns").openSettingsOnDrop).toBe(false);
+  });
+
+  it("creates 2 Columns and 3 Columns sections with that many empty columns", () => {
+    expect(createSection("two-columns").settings.columns).toEqual([[], []]);
+    expect(createSection("three-columns").settings.columns).toEqual([[], [], []]);
   });
 
   it("recognises only registered section types", () => {
@@ -56,7 +66,7 @@ describe("palette", () => {
       (item) => item.kind === "section",
     );
     expect(draggable.map((item) => item.label).sort()).toEqual(
-      ["Hero Banner", "Property Tiles", "Search Bar", "Text"].sort(),
+      ["Hero Banner", "Property Tiles", "Search Bar", "Text", "2 Columns", "3 Columns"].sort(),
     );
   });
 
@@ -69,8 +79,46 @@ describe("palette", () => {
     }
   });
 
+  it("puts 2 Columns and 3 Columns in the Layout group", () => {
+    const layout = getPaletteItems("layout").map((item) => `${item.kind}:${item.label}`);
+    expect(layout).toEqual(expect.arrayContaining(["section:2 Columns", "section:3 Columns"]));
+    expect(layout.filter((item) => item.endsWith("Columns"))).toHaveLength(2);
+  });
+
   it("sorts items inside a group by order", () => {
     const orders = getPaletteItems("property-travel").map((item) => item.order);
     expect(orders).toEqual([...orders].sort((a, b) => a - b));
+  });
+});
+
+describe("reading stored Columns sections", () => {
+  const stored = (value: unknown) => JSON.parse(JSON.stringify(value)) as unknown;
+
+  it("reads the sections inside the columns with their own schemas", () => {
+    const text = createSection("text");
+    const columns = columnsWith("two-columns", [[text], [createSection("search-bar")]]);
+    expect(parseSection(stored(columns))).toEqual(columns);
+  });
+
+  it("drops only the invalid or nested entries inside a column", () => {
+    const text = createSection("text");
+    const columns = columnsWith("two-columns", [[text], []]);
+    const raw = stored(columns) as { settings: { columns: unknown[][] } };
+    raw.settings.columns[0]!.push({ id: "x", type: "text", hidden: false, settings: { text: "" } });
+    raw.settings.columns[1]!.push(stored(createSection("three-columns")), { type: "unknown" });
+
+    const parsed = parseSection(raw);
+    expect(parsed?.type === "two-columns" && parsed.settings.columns).toEqual([[text], []]);
+  });
+
+  it("always gives the right number of columns, keeping sections from extra ones", () => {
+    const [a, b, c] = [createSection("text"), createSection("text"), createSection("text")];
+    const withColumns = (type: "two-columns" | "three-columns", columns: unknown[][]) =>
+      stored({ ...createSection(type), settings: { gap: "md", align: "start", columns } });
+
+    const many = parseSection(withColumns("two-columns", [[a], [b], [c]]));
+    const few = parseSection(withColumns("three-columns", [[a]]));
+    expect(many?.type === "two-columns" && many.settings.columns.map((col) => col.length)).toEqual([1, 2]);
+    expect(few?.type === "three-columns" && few.settings.columns.map((col) => col.length)).toEqual([1, 0, 0]);
   });
 });

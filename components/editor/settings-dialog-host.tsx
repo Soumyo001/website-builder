@@ -1,6 +1,7 @@
 "use client";
 
 import { getSectionDefinition } from "@/lib/registry/section-registry";
+import { findSection } from "@/lib/section-tree";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section, SectionSettingsMap, SectionType } from "@/lib/types/section";
 
@@ -22,8 +23,8 @@ function SectionSettings<T extends SectionType>({ section }: { section: Section<
  * Generic: it only knows the registry contract, not any concrete section.
  */
 export function SettingsDialogHost() {
-  const section = useEditorStore(
-    (state) => state.sections.find((s) => s.id === state.settingsSectionId) ?? null,
+  const section = useEditorStore((state) =>
+    state.settingsSectionId === null ? null : findSection(state.sections, state.settingsSectionId),
   );
   if (!section) return null;
 

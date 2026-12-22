@@ -1,30 +1,21 @@
 import { z } from "zod";
-import { getSectionDefinition, isSectionType } from "@/lib/registry/section-registry";
-import { buildSection } from "@/lib/section-model";
-import type { PageLayout, Section, SectionType } from "@/lib/types/section";
+import { parseSection } from "@/lib/registry/section-registry";
+import { allSections } from "@/lib/section-tree";
+import type { PageLayout, Section } from "@/lib/types/section";
 
 /**
  * The page layout as JSON: the format written to localStorage and to exported files.
- * Reading it checks every section against its type's schema in the registry.
+ * Reading it checks every section against its type's schema in the registry
+ * (sections inside columns included).
  */
 
 export const LAYOUT_VERSION = 1;
-
-/** Envelope check only. Each section's settings are validated by its own registry schema. */
-const storedSectionSchema = z.object({
-  id: z.string().min(1),
-  type: z.string(),
-  hidden: z.boolean(),
-  settings: z.unknown(),
-});
 
 const storedLayoutSchema = z.object({
   version: z.literal(LAYOUT_VERSION),
   savedAt: z.string(),
   sections: z.array(z.unknown()),
 });
-
-type StoredSection = z.infer<typeof storedSectionSchema>;
 
 export interface ParsedLayout {
   layout: PageLayout;
@@ -34,18 +25,6 @@ export interface ParsedLayout {
 
 export function createLayout(sections: readonly Section[], savedAt: string): PageLayout {
   return { version: LAYOUT_VERSION, savedAt, sections: [...sections] };
-}
-
-function parseSectionOfType<T extends SectionType>(type: T, raw: StoredSection): Section<T> | null {
-  const result = getSectionDefinition(type).settingsSchema.safeParse(raw.settings);
-  return result.success ? buildSection(type, raw.id, raw.hidden, result.data) : null;
-}
-
-/** Returns null for anything that isn't a valid section of a registered type. */
-function parseSection(value: unknown): Section | null {
-  const envelope = storedSectionSchema.safeParse(value);
-  if (!envelope.success || !isSectionType(envelope.data.type)) return null;
-  return parseSectionOfType(envelope.data.type, envelope.data);
 }
 
 /**
@@ -61,10 +40,14 @@ export function parseLayout(json: unknown): ParsedLayout | null {
   const sections: Section[] = [];
   for (const value of envelope.data.sections) {
     const section = parseSection(value);
-    if (section && !seenIds.has(section.id)) {
-      seenIds.add(section.id);
-      sections.push(section);
-    }
+    if (!section) continue;
+
+    // Ids must be unique across the whole page, including inside columns.
+    const ids = allSections([section]).map((s) => s.id);
+    if (new Set(ids).size !== ids.length || ids.some((id) => seenIds.has(id))) continue;
+
+    ids.forEach((id) => seenIds.add(id));
+    sections.push(section);
   }
 
   return {

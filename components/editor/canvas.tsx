@@ -1,18 +1,22 @@
 "use client";
 
 import { useDroppable } from "@dnd-kit/core";
-import { SortableContext, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { MousePointerClick } from "lucide-react";
-import { useMemo } from "react";
+import { ColumnSlotProvider } from "@/components/sections/columns/column-slot";
 import { CANVAS_DROPPABLE_ID } from "@/lib/editor/dnd";
 import { getAllSectionDefinitions } from "@/lib/registry/section-registry";
+import { isColumnsType, PAGE_LIST } from "@/lib/section-tree";
 import { useEditorStore } from "@/lib/store/editor-store";
 import { cn } from "@/lib/utils";
 import { useDragFeedback } from "./editor-dnd-provider";
-import { SectionFrame, type DropIndicatorPosition } from "./section-frame";
+import { EditorColumn } from "./editor-column";
+import { SectionList } from "./section-list";
 
+/** "Text, Hero Banner, Search Bar or Property Tiles" (layouts read oddly in that sentence). */
 const SECTION_NAMES = new Intl.ListFormat("en", { type: "disjunction" }).format(
-  getAllSectionDefinitions().map((d) => d.palette.label),
+  getAllSectionDefinitions()
+    .filter((d) => !isColumnsType(d.type))
+    .map((d) => d.palette.label),
 );
 
 function EmptyCanvas({ dragging, over }: { dragging: boolean; over: boolean }) {
@@ -40,17 +44,9 @@ export function Canvas() {
   const sections = useEditorStore((state) => state.sections);
   const selectSection = useEditorStore((state) => state.selectSection);
   const { setNodeRef, isOver } = useDroppable({ id: CANVAS_DROPPABLE_ID });
-  const { paletteType, dropIndex } = useDragFeedback();
-  const sectionIds = useMemo(() => sections.map((s) => s.id), [sections]);
+  const { dragging } = useDragFeedback();
 
-  const draggingFromPalette = paletteType !== null;
-
-  function indicatorFor(index: number): DropIndicatorPosition | null {
-    if (!draggingFromPalette || dropIndex === null) return null;
-    if (dropIndex === index) return "before";
-    if (index === sections.length - 1 && dropIndex === sections.length) return "after";
-    return null;
-  }
+  const draggingFromPalette = dragging?.origin === "palette";
 
   return (
     <div
@@ -66,17 +62,10 @@ export function Canvas() {
         <EmptyCanvas dragging={draggingFromPalette} over={isOver} />
       ) : (
         <>
-          <SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
-            {sections.map((section, index) => (
-              <SectionFrame
-                key={section.id}
-                section={section}
-                isFirst={index === 0}
-                isLast={index === sections.length - 1}
-                dropIndicator={indicatorFor(index)}
-              />
-            ))}
-          </SortableContext>
+          {/* Columns sections draw their columns with EditorColumn: droppable and sortable, like the page. */}
+          <ColumnSlotProvider value={EditorColumn}>
+            <SectionList list={PAGE_LIST} sections={sections} />
+          </ColumnSlotProvider>
 
           {/* Space below the last section: a drop target for "add at the end". */}
           <div

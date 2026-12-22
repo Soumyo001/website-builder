@@ -3,8 +3,9 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { EyeOff } from "lucide-react";
-import { getDragData, type CanvasDragData } from "@/lib/editor/dnd";
+import type { CanvasDragData } from "@/lib/editor/dnd";
 import { getSectionDefinition } from "@/lib/registry/section-registry";
+import type { SectionListRef } from "@/lib/section-tree";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 import { cn } from "@/lib/utils";
@@ -12,11 +13,30 @@ import { SectionToolbar } from "./section-toolbar";
 
 export type DropIndicatorPosition = "before" | "after";
 
+/**
+ * Hover and focus outlines. Sections inside a column use their own group name, so hovering a
+ * Columns section doesn't outline everything inside it as well.
+ */
+const FRAME_GROUP = {
+  page: {
+    group: "group/section",
+    outline:
+      "group-hover/section:ring-1 group-hover/section:ring-primary/50 group-focus-visible/section:ring-2 group-focus-visible/section:ring-primary",
+  },
+  column: {
+    group: "group/nested",
+    outline:
+      "group-hover/nested:ring-1 group-hover/nested:ring-primary/50 group-focus-visible/nested:ring-2 group-focus-visible/nested:ring-primary",
+  },
+};
+
 interface SectionFrameProps {
   section: Section;
+  /** The list it is in: the page, or a column of a Columns section. */
+  list: SectionListRef;
   isFirst: boolean;
   isLast: boolean;
-  /** Where to draw the insertion line while a palette item is dragged over this section. */
+  /** Where to draw the insertion line while something is dragged into this section's list. */
   dropIndicator: DropIndicatorPosition | null;
 }
 
@@ -24,29 +44,25 @@ interface SectionFrameProps {
  * Editor-only wrapper around a section: selection, sortable dragging, toolbar,
  * hidden badge and the insertion line. The section itself is drawn by its registry Renderer.
  */
-export function SectionFrame({ section, isFirst, isLast, dropIndicator }: SectionFrameProps) {
+export function SectionFrame({ section, list, isFirst, isLast, dropIndicator }: SectionFrameProps) {
   const selected = useEditorStore((state) => state.selectedId === section.id);
   const selectSection = useEditorStore((state) => state.selectSection);
   const definition = getSectionDefinition(section.type);
   const { Renderer } = definition;
+  const frameGroup = list.parentId === null ? FRAME_GROUP.page : FRAME_GROUP.column;
 
-  const data: CanvasDragData = { origin: "canvas" };
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging, active } = useSortable({
+  const data: CanvasDragData = { origin: "canvas", sectionType: section.type, list };
+  // dnd-kit only shifts sections while one of their own list is reordered. For drops from the panel
+  // or from another list, they stay put and the insertion line shows the target position instead.
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: section.id,
     data,
   });
 
-  // Only shift sections while reordering. When a palette item is dragged over the list,
-  // the sections stay put and the insertion line shows the target position instead.
-  const isReordering = getDragData(active)?.origin === "canvas";
-
   return (
     <div
       ref={setNodeRef}
-      style={{
-        transform: isReordering ? CSS.Translate.toString(transform) : undefined,
-        transition: isReordering ? transition : undefined,
-      }}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
       {...attributes}
       {...listeners}
       // dnd-kit sets role="button"; a group is correct here because the toolbar puts real buttons inside.
@@ -62,8 +78,10 @@ export function SectionFrame({ section, isFirst, isLast, dropIndicator }: Sectio
         if (event.target === event.currentTarget) selectSection(section.id);
       }}
       className={cn(
-        "group/section relative cursor-grab outline-none",
-        isDragging && "z-20 cursor-grabbing opacity-90 shadow-xl",
+        frameGroup.group,
+        "relative cursor-grab outline-none",
+        // The dragged section stays in place, dimmed, while a small tile follows the pointer.
+        isDragging && "z-20 cursor-grabbing opacity-40",
       )}
     >
       {/* Outline drawn on top of the content so backgrounds/images can't cover it. */}
@@ -71,9 +89,7 @@ export function SectionFrame({ section, isFirst, isLast, dropIndicator }: Sectio
         aria-hidden
         className={cn(
           "pointer-events-none absolute inset-0 z-10 ring-inset transition-shadow",
-          selected
-            ? "ring-2 ring-primary"
-            : "group-hover/section:ring-1 group-hover/section:ring-primary/50 group-focus-visible/section:ring-2 group-focus-visible/section:ring-primary",
+          selected ? "ring-2 ring-primary" : frameGroup.outline,
         )}
       />
 

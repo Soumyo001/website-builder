@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, Copy, Eye, EyeOff, GripVertical, Settings2, Trash2 
 import { useState } from "react";
 import { getSectionDefinition } from "@/lib/registry/section-registry";
 import type { IconComponent } from "@/lib/registry/types";
+import { countInnerSections } from "@/lib/section-tree";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 import { cn } from "@/lib/utils";
@@ -53,12 +54,13 @@ export function SectionToolbar({ section, isFirst, isLast }: SectionToolbarProps
     <div
       role="toolbar"
       aria-label={`${label} actions`}
-      className="absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg border bg-background p-1 shadow-md"
+      className="absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg border bg-background p-1 shadow-md @max-xs:top-7"
     >
       {/* Not a button: pressing here starts a drag on the section, like anywhere else on it. */}
       <span title="Drag the section to reorder it" className="flex cursor-grab items-center gap-1 px-1.5 text-[11px] text-muted-foreground">
         <GripVertical className="size-3.5" />
-        Drag to move
+        {/* Hidden in narrow columns, so the toolbar still fits. */}
+        <span className="hidden @xs:inline">Drag to move</span>
       </span>
       <span aria-hidden className="mx-0.5 h-5 w-px bg-border" />
 
@@ -95,6 +97,7 @@ export function SectionToolbar({ section, isFirst, isLast }: SectionToolbarProps
           open={confirmingDelete}
           onOpenChange={setConfirmingDelete}
           sectionLabel={label}
+          innerCount={countInnerSections(section)}
           onConfirm={() => actions().removeSection(section.id)}
         />
       </div>

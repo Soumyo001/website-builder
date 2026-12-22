@@ -1,7 +1,5 @@
 import {
   Coins,
-  Columns2,
-  Columns3,
   Container,
   FileText,
   GalleryHorizontal,
@@ -75,8 +73,6 @@ const PLACEHOLDERS: Record<PaletteGroupId, PlaceholderSpec[]> = {
   ],
   layout: [
     { label: "1 Column", icon: Square, order: 10 },
-    { label: "2 Columns", icon: Columns2, order: 20 },
-    { label: "3 Columns", icon: Columns3, order: 30 },
     { label: "Container", icon: Container, order: 40 },
     { label: "Div", icon: SquareCode, order: 50 },
   ],

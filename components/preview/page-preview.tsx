@@ -2,10 +2,12 @@
 
 import { ArrowLeft, Eye, EyeOff, LayoutTemplate } from "lucide-react";
 import Link from "next/link";
+import { ColumnSlotProvider, type ColumnSlotProps } from "@/components/sections/columns/column-slot";
 import { buttonVariants } from "@/components/ui/button";
 import { useSavedLayout } from "@/lib/editor/use-saved-layout";
 import { useUnsavedChangesWarning } from "@/lib/editor/use-unsaved-changes-warning";
 import { getSectionDefinition } from "@/lib/registry/section-registry";
+import { allSections, isShownInPreview } from "@/lib/section-tree";
 import { useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 
@@ -13,6 +15,13 @@ import type { Section } from "@/lib/types/section";
 function PreviewSection({ section }: { section: Section }) {
   const { Renderer } = getSectionDefinition(section.type);
   return <Renderer section={section} mode="preview" />;
+}
+
+/** One column of a Columns section: its visible sections, one under the other. */
+function PreviewColumn({ sections }: ColumnSlotProps) {
+  return sections
+    .filter((section) => !section.hidden)
+    .map((section) => <PreviewSection key={section.id} section={section} />);
 }
 
 function NothingToPreview({ allHidden }: { allHidden: boolean }) {
@@ -71,7 +80,8 @@ export function PagePreview() {
   useUnsavedChangesWarning();
   const sections = useEditorStore((state) => state.sections);
   const isDirty = useEditorStore((state) => state.isDirty);
-  const visibleSections = sections.filter((section) => !section.hidden);
+  const visibleSections = sections.filter(isShownInPreview);
+  const anyHidden = allSections(sections).some((section) => section.hidden);
 
   return (
     // @container: sections size themselves from this width, the same way they do inside the editor canvas.
@@ -81,12 +91,14 @@ export function PagePreview() {
           Loading page…
         </p>
       ) : visibleSections.length === 0 ? (
-        <NothingToPreview allHidden={sections.length > 0} />
+        <NothingToPreview allHidden={anyHidden} />
       ) : (
         <main>
-          {visibleSections.map((section) => (
-            <PreviewSection key={section.id} section={section} />
-          ))}
+          <ColumnSlotProvider value={PreviewColumn}>
+            {visibleSections.map((section) => (
+              <PreviewSection key={section.id} section={section} />
+            ))}
+          </ColumnSlotProvider>
         </main>
       )}
       <PreviewBar showsUnsavedChanges={isDirty} />

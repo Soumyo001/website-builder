@@ -1,3 +1,4 @@
+import type { ColumnsSettings } from "@/components/sections/columns/schema";
 import type { HeroBannerSettings } from "@/components/sections/hero-banner/schema";
 import type { PropertyTilesSettings } from "@/components/sections/property-tiles/schema";
 import type { SearchBarSettings } from "@/components/sections/search-bar/schema";
@@ -12,9 +13,17 @@ export interface SectionSettingsMap {
   "search-bar": SearchBarSettings;
   "property-tiles": PropertyTilesSettings;
   "text": TextSettings;
+  "two-columns": ColumnsSettings;
+  "three-columns": ColumnsSettings;
 }
 
 export type SectionType = keyof SectionSettingsMap;
+
+/** Layout sections: they hold other sections in their columns. */
+export type ColumnsSectionType = "two-columns" | "three-columns";
+
+/** Every other section type: the ones that can be placed inside a column. */
+export type ContentSectionType = Exclude<SectionType, ColumnsSectionType>;
 
 /** Every possible section, as a discriminated union on `type`. */
 type AnySection = {
@@ -36,7 +45,10 @@ type AnySection = {
  */
 export type Section<T extends SectionType = SectionType> = Extract<AnySection, { type: T }>;
 
-/** What gets persisted. Order of `sections` IS the page order. */
+/** A section that can sit inside a column (columns are never nested). */
+export type ContentSection = Section<ContentSectionType>;
+
+/** What gets persisted. Order of `sections` IS the page order; columns keep their own sections. */
 export interface PageLayout {
   version: 1;
   savedAt: string;
