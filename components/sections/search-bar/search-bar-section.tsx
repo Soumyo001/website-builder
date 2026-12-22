@@ -2,6 +2,7 @@
 
 import { MapPin, Search } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
+import { LocationCombobox } from "@/components/settings/location-combobox";
 import type { SectionRendererProps } from "@/lib/registry/types";
 import { DatesField } from "./date-range-dialog";
 import { GuestsField, guestsLabel } from "./guests-popover";
@@ -15,7 +16,9 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
   const { locationPlaceholder, datePlaceholder, guestsPlaceholder, buttonLabel } = section.settings;
   const baseId = useId();
   const [message, setMessage] = useState<string | null>(null);
+  const [location, setLocation] = useState("");
   const isEditor = mode === "editor";
+  const locationId = `${baseId}-location`;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -44,7 +47,7 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
         onSubmit={handleSubmit}
         inert={isEditor}
         className={
-          "mx-auto flex max-w-5xl flex-col overflow-hidden rounded-xl border bg-background shadow-md " +
+          "mx-auto flex max-w-5xl flex-col rounded-xl border bg-background shadow-md " +
           "divide-y @3xl:flex-row @3xl:items-stretch @3xl:divide-x @3xl:divide-y-0 " +
           (isEditor ? "pointer-events-none" : "")
         }
@@ -52,17 +55,30 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
         <div className={fieldClasses}>
           <MapPin aria-hidden className="size-5 text-muted-foreground" />
           <div className="flex min-w-0 flex-1 flex-col">
-            <label htmlFor={`${baseId}-location`} className={fieldLabelClasses}>
+            <label htmlFor={locationId} className={fieldLabelClasses}>
               Location
             </label>
-            <input
-              id={`${baseId}-location`}
-              name="location"
-              type="text"
-              autoComplete="off"
-              placeholder={locationPlaceholder}
-              className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-            />
+            {isEditor ? (
+              <input
+                id={locationId}
+                name="location"
+                type="text"
+                autoComplete="off"
+                placeholder={locationPlaceholder}
+                className="w-full min-w-0 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              />
+            ) : (
+              <LocationCombobox
+                id={locationId}
+                name="location"
+                value={location}
+                onChange={setLocation}
+                onBlur={() => {}}
+                placeholder={locationPlaceholder}
+                required={false}
+                variant="bare"
+              />
+            )}
           </div>
         </div>
         <DatesField placeholder={datePlaceholder} />

@@ -17,6 +17,8 @@ interface LocationComboboxProps {
   placeholder?: string;
   describedBy?: string | undefined;
   invalid?: boolean;
+  required?: boolean;
+  variant?: "boxed" | "bare";
 }
 
 function statusMessage(text: string, count: number, isLookingUp: boolean, lookupFailed: boolean): string | null {
@@ -43,7 +45,10 @@ export function LocationCombobox({
   placeholder,
   describedBy,
   invalid = false,
+  required = true,
+  variant = "boxed",
 }: LocationComboboxProps) {
+  const bare = variant === "bare";
   const listboxId = useId();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -95,10 +100,12 @@ export function LocationCombobox({
 
   return (
     <div className="relative flex-1">
-      <Search
-        aria-hidden
-        className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-      />
+      {!bare && (
+        <Search
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+        />
+      )}
       <Input
         ref={inputRef}
         id={id}
@@ -112,10 +119,14 @@ export function LocationCombobox({
         aria-activedescendant={showList && active >= 0 ? optionId(active) : undefined}
         aria-describedby={describedBy}
         aria-invalid={invalid}
-        aria-required
+        aria-required={required}
         autoComplete="travel-destination-search"
         spellCheck={false}
-        className="pl-9"
+        className={
+          bare
+            ? "h-auto rounded-none border-0 bg-transparent px-0 text-foreground shadow-none focus-visible:ring-0"
+            : "pl-9"
+        }
         onChange={(event) => {
           onChange(event.target.value);
           setOpen(true);
@@ -132,7 +143,13 @@ export function LocationCombobox({
       />
 
       {showPopup && (
-        <div className="absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md">
+        <div
+          className={cn(
+            "absolute inset-x-0 top-full z-50 mt-1 overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md",
+            // In the Search Bar the list opens below the whole field, wide enough for full place names.
+            bare && "mt-4 min-w-72",
+          )}
+        >
           {showList && (
             <>
               {value.trim() === "" && (

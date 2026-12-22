@@ -49,7 +49,7 @@ function prefersReducedMotion(): boolean {
 }
 
 const sliderButtonClasses =
-  "flex size-9 items-center justify-center rounded-full border bg-background shadow-sm transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-40";
+  "flex size-[46px] items-center justify-center rounded-full border-2 border-[rgb(17,24,39)] bg-white text-[rgb(17,24,39)] transition-colors hover:bg-[rgb(243,244,246)] focus-visible:ring-3 focus-visible:ring-ring/40 focus-visible:outline-none disabled:pointer-events-none disabled:border-[rgb(209,213,219)] disabled:text-[rgb(156,163,175)]";
 
 /**
  * Slider View: a horizontal, scroll-snapping carousel with previous / next buttons.
@@ -85,28 +85,6 @@ export function SliderView({ properties, tilesPerRow, interactive }: ViewProps) 
 
   return (
     <div role="region" aria-roledescription="carousel" aria-label="Properties" className="flex flex-col gap-3">
-      {/* Buttons stop pointerdown so pressing them never starts dragging the section in the editor. */}
-      <div className="flex justify-end gap-2" onPointerDown={(event) => event.stopPropagation()}>
-        <button
-          type="button"
-          aria-label="Previous properties"
-          disabled={atStart}
-          onClick={() => scrollPage(-1)}
-          className={sliderButtonClasses}
-        >
-          <ChevronLeft className="size-4" />
-        </button>
-        <button
-          type="button"
-          aria-label="Next properties"
-          disabled={atEnd}
-          onClick={() => scrollPage(1)}
-          className={sliderButtonClasses}
-        >
-          <ChevronRight className="size-4" />
-        </button>
-      </div>
-
       <ul
         ref={trackRef}
         data-view="slider"
@@ -125,7 +103,7 @@ export function SliderView({ properties, tilesPerRow, interactive }: ViewProps) 
             role="group"
             aria-roledescription="slide"
             aria-label={`${index + 1} of ${properties.length}`}
-            // Width = (track width − gaps) / visible cards, with gap-5 = 1.25rem (20px, as on rentbyowner.com).
+            // Width = (track width − gaps) / visible cards, with gap-5 = 1.25rem (20px).
             // min-w-0 keeps every slide that width, even when a card holds a long word.
             className="min-w-0 shrink-0 grow-0 basis-[calc((100%-(var(--cols)-1)*1.25rem)/var(--cols))] snap-start py-3"
           >
@@ -133,6 +111,27 @@ export function SliderView({ properties, tilesPerRow, interactive }: ViewProps) 
           </li>
         ))}
       </ul>
+
+      <div className="flex justify-end gap-2" onPointerDown={(event) => event.stopPropagation()}>
+        <button
+          type="button"
+          aria-label="Previous properties"
+          disabled={atStart}
+          onClick={() => scrollPage(-1)}
+          className={sliderButtonClasses}
+        >
+          <ChevronLeft className="size-5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Next properties"
+          disabled={atEnd}
+          onClick={() => scrollPage(1)}
+          className={sliderButtonClasses}
+        >
+          <ChevronRight className="size-5" />
+        </button>
+      </div>
     </div>
   );
 }

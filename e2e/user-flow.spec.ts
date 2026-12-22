@@ -327,7 +327,8 @@ test("location suggestions while typing", async ({ page }) => {
   await expect(tilesSections(page).first().getByRole("heading", { level: 2 })).toHaveText("Stays in Dhaka");
 });
 
-test("search bar: picking guests and dates on the visitor's page", async ({ page }) => {
+test("search bar: picking a place, guests and dates on the visitor's page", async ({ page }) => {
+  await stubPropertyData(page);
   await page.clock.setFixedTime(new Date(2026, 11, 21, 10)); // "today" is Dec 21, 2026
   await page.goto("/");
   await dragFromPanel(page, "Search Bar");
@@ -356,7 +357,13 @@ test("search bar: picking guests and dates on the visitor's page", async ({ page
   await expect(calendar).toBeHidden();
   await expect(page.getByRole("button", { name: "Date: Dec 25 - Dec 31" })).toBeVisible();
 
-  await page.getByRole("textbox", { name: "Location" }).fill("Destin");
+  // Location: the same suggestions as the preferences form; pick one with the keyboard.
+  const location = page.getByRole("combobox", { name: "Location" });
+  await location.fill("dest");
+  await expect(page.getByRole("listbox", { name: "Suggested places" }).getByRole("option").first()).toContainText("Destin");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(location).toHaveValue("Destin");
   await page.getByRole("button", { name: "SEARCH" }).click();
   await expect(page.getByRole("status")).toHaveText("Searching stays in Destin from 2026-12-25 to 2026-12-31 for 2 guests…");
 });
@@ -390,6 +397,10 @@ test("slider view: arrows only, same-width cards, and the page never scrolls sid
     await expect.poll(async () => new Set(await cardWidths()).size, { message: device }).toBe(1);
   }
   await page.getByRole("button", { name: "Desktop view" }).click();
+
+  // The arrows sit under the cards, so the heading stays close to them.
+  const trackBottom = await track.evaluate((el) => el.getBoundingClientRect().bottom);
+  expect((await next.boundingBox())!.y).toBeGreaterThan(trackBottom);
 
   // The arrows move the slider.
   await expect(previous).toBeDisabled();

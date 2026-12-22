@@ -1,7 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSection } from "@/lib/registry/section-registry";
+import { mockPropertiesApi } from "@/test/mock-properties-api";
+import { renderWithProviders } from "@/test/render";
 import { SearchBarSection } from "./search-bar-section";
 
 const section = {
@@ -16,7 +18,7 @@ const section = {
 
 function renderBar(mode: "editor" | "preview" = "preview") {
   const user = userEvent.setup();
-  render(<SearchBarSection section={section} mode={mode} />);
+  renderWithProviders(<SearchBarSection section={section} mode={mode} />);
   return user;
 }
 
@@ -24,10 +26,12 @@ function renderBar(mode: "editor" | "preview" = "preview") {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(2026, 11, 21, 10, 0));
+  mockPropertiesApi(); // answers the location lookups from the fixtures
 });
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("SearchBarSection", () => {
@@ -49,6 +53,31 @@ describe("SearchBarSection", () => {
   it("is inert inside the editor", () => {
     renderBar("editor");
     expect(screen.getByRole("search", { hidden: true })).toHaveAttribute("inert");
+  });
+});
+
+describe("SearchBarSection: location", () => {
+  it("suggests places while typing, like the preferences form, and searches for the picked one", async () => {
+    const user = renderBar();
+    const location = screen.getByRole("combobox", { name: "Location" });
+    expect(location).not.toHaveAttribute("aria-required", "true");
+
+    await user.click(location);
+    expect(screen.getByText("Popular destinations")).toBeInTheDocument();
+
+    await user.type(location, "dh");
+    await user.click(within(screen.getByRole("listbox", { name: "Suggested places" })).getByRole("option", { name: /^Dhaka/ }));
+    expect(location).toHaveValue("Dhaka");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "FIND" }));
+    expect(screen.getByRole("status")).toHaveTextContent("Searching stays in Dhaka…");
+  });
+
+  it("keeps a plain field in the editor, with no suggestions", () => {
+    renderBar("editor");
+    expect(screen.queryByRole("combobox", { hidden: true })).not.toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "Location", hidden: true })).toHaveAttribute("placeholder", "Where to?");
   });
 });
 

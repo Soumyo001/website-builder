@@ -149,8 +149,8 @@ Beyond the core editor:
 
 - **Undo and redo** for every page change, from the top bar or with Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y.
 - **Export and import** of a page as a `.json` file, checked with the same rules as a saved page.
-- **Location suggestions while typing** in the Property Listing Preferences form: popular
-  destinations from the first letter, plus the TravelAPI's best match once typing pauses.
+- **Location suggestions while typing** in the Property Listing Preferences form and in the Search
+  Bar: popular destinations from the first letter, plus the TravelAPI's best match once typing pauses.
 - **Skeleton loading placeholders** for Property Tiles: while properties load, grey placeholder
   cards shaped like the chosen view (grid columns or list rows) keep the layout from jumping
   (`components/sections/property-tiles/property-states.tsx`).
@@ -231,7 +231,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   are skipped and counted, files from another version or that aren't pages are rejected with a
   message, and files over 1 MB aren't read at all. An import replaces the page in one step, so Undo
   brings the previous page back; like any other change, it isn't saved until Save is pressed.
-- **Location suggestions.** The Location field in the preferences form is a combobox. The
+- **Location suggestions.** The Location field in the preferences form is a combobox, and so is
+  the Search Bar's Location field where visitors see the page (in the editor the bar is inert, so it
+  keeps a plain field and makes no lookups). The
   TravelAPI only recognises complete place names ("dest" finds nothing, "destin" finds Destin), so
   two sources are combined: popular destinations known to have stays, matched instantly from the
   first letter by the start of any word ("flo" finds Destin and Miami), and the TravelAPI's best
@@ -251,7 +253,8 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 - **Property Tiles data.** A configured section calls `useProperties({ location, sort, limit })`. The
   query key is built from those values, so sections with identical settings share a request and any
   change refetches automatically. The section then shows the loading, empty, error or result state,
-  and renders the chosen view. Slider View moves with its arrow buttons (no visible scrollbar; swipe,
+  and renders the chosen view. Slider View moves with its arrow buttons, placed under the cards as on
+  rentbyowner.com so the heading sits close to them (no visible scrollbar; swipe,
   trackpad and keyboard scrolling still work), and slides outside the track are clipped, so they
   never make the page itself scroll sideways.
 - **Property cards.** The cards follow rentbyowner.com's property tiles, measured from the live
@@ -301,7 +304,7 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
   dragging, duplicate, move, hide/show and delete (cancelled once, then confirmed), save and refresh,
   check Preview, and switch device sizes. Other tests drag in a Hero Banner and Search Bar and edit
-  the hero (with undo and redo), drag in a Text section, write and edit it and check it in Preview, pick guests and travel dates in the Search Bar on the visitor's
+  the hero (with undo and redo), drag in a Text section, write and edit it and check it in Preview, pick a place, guests and travel dates in the Search Bar on the visitor's
   page, export a page and import it back, pick a location from the suggestions, and check that
   Slider View scrolls with its arrows without making the page scroll sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
