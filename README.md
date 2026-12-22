@@ -273,8 +273,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   needed. The picked values go into the search form as `checkIn`, `checkOut` and `guests`.
 - **Text.** A block of plain text from the Basic group. Its settings take the text (up to 2,000
   characters; a blank line starts a new paragraph and single line breaks are kept), the alignment
-  (left, center, right) and the size (small, normal, large). The text is rendered as text, never as
-  HTML, so nothing typed into it can run on the page.
+  (left, center, right) and the size (small, normal, large). Lines stay a readable length, and
+  left- or right-aligned text lines up with the edges of the other sections. The text is rendered
+  as text, never as HTML, so nothing typed into it can run on the page.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a

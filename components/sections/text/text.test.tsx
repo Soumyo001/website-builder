@@ -26,7 +26,17 @@ describe("TextSection", () => {
   it("applies the alignment and size", () => {
     const { container } = render(<TextSection section={textSection({ align: "center", size: "lg" })} mode="preview" />);
     const block = container.querySelector("p")!.parentElement!;
-    expect(block).toHaveClass("text-center", "text-lg");
+    expect(block).toHaveClass("text-center", "mx-auto", "text-lg");
+  });
+
+  it.each([
+    ["left", "mr-auto"],
+    ["right", "ml-auto"],
+  ] as const)("moves the whole block to the %s edge, not just the lines inside it", (align, edge) => {
+    const { container } = render(<TextSection section={textSection({ align })} mode="preview" />);
+    const block = container.querySelector("p")!.parentElement!;
+    expect(block).toHaveClass(`text-${align}`, edge);
+    expect(block).not.toHaveClass("mx-auto");
   });
 
   it("shows typed markup as text, never as HTML", () => {

@@ -244,6 +244,15 @@ test("Text section: drag in, write, edit and preview", async ({ page }) => {
   await expect(text.locator("p")).toHaveText(["Welcome to Sylhet.", "Tea gardens and green hills."]);
   await expect(text.locator("p").first()).toHaveCSS("text-align", "center");
 
+  // Left-aligned text starts at the section's edge, in line with the other sections.
+  const textEdge = async () => (await text.locator("p").first().boundingBox())!.x;
+  const sectionEdge = async () => (await text.locator("section").boundingBox())!.x;
+  await text.locator("p").first().click();
+  await text.getByRole("toolbar").getByRole("button", { name: "Edit settings" }).click();
+  await dialog.getByText("Left", { exact: true }).click();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect.poll(async () => Math.round((await textEdge()) - (await sectionEdge()))).toBe(32); // px-8 padding
+
   // Edit it again from the toolbar.
   await text.locator("p").first().click();
   await text.getByRole("toolbar").getByRole("button", { name: "Edit settings" }).click();

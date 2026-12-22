@@ -31,7 +31,7 @@ export function TextSection({ section }: SectionRendererProps<"text">) {
 
   return (
     <section className="px-4 py-8 @3xl:px-8">
-      <div className={cn("mx-auto flex max-w-3xl flex-col gap-4 text-foreground", ALIGN_CLASSES[align], SIZE_CLASSES[size])}>
+      <div className={cn("flex max-w-3xl flex-col gap-4 text-foreground", ALIGN_CLASSES[align], SIZE_CLASSES[size])}>
         {toParagraphs(text).map((paragraph, i) => (
           <p key={i} className="whitespace-pre-line text-pretty wrap-break-word">
             {paragraph}
