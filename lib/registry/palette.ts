@@ -21,7 +21,6 @@ import {
   SquareCode,
   SquarePlay,
   Timer,
-  Type,
 } from "lucide-react";
 import type { SectionType } from "@/lib/types/section";
 import { getAllSectionDefinitions } from "./section-registry";
@@ -67,7 +66,6 @@ type PlaceholderSpec = { label: string; icon: IconComponent; order: number };
 /** Elements that aren't available yet, rendered disabled ("coming soon"). */
 const PLACEHOLDERS: Record<PaletteGroupId, PlaceholderSpec[]> = {
   basic: [
-    { label: "Text", icon: Type, order: 10 },
     { label: "Link", icon: Link, order: 20 },
     { label: "Image", icon: ImageIcon, order: 30 },
     { label: "Video", icon: SquarePlay, order: 40 },

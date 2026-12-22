@@ -75,6 +75,6 @@ describe("canvas", () => {
   it("makes palette sections draggable and leaves placeholders inert", () => {
     render(<EditorDashboard />);
     expect(screen.getByTitle("Property Tiles")).toHaveAttribute("aria-roledescription", "draggable");
-    expect(screen.getByTitle("Text (coming soon)")).not.toHaveAttribute("aria-roledescription");
+    expect(screen.getByTitle("Link (coming soon)")).not.toHaveAttribute("aria-roledescription");
   });
 });

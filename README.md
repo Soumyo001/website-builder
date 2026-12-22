@@ -46,6 +46,7 @@ interface SectionSettingsMap {
   "hero-banner": HeroBannerSettings;      // heading, subheading, backgroundImage, ctaLabel, ctaHref
   "search-bar": SearchBarSettings;        // field placeholders + button label
   "property-tiles": PropertyTilesSettings; // location, sort, viewType, tilesPerRow, totalTiles
+  text: TextSettings;                      // text, align (left/center/right), size (sm/base/lg)
 }
 
 type Section = { id: string; type: SectionType; hidden: boolean; settings: SectionSettingsMap[type] };
@@ -70,12 +71,13 @@ interface PageLayout { version: 1; savedAt: string; sections: Section[] } // arr
 | `settingsSchema` / `createDefaultSettings` | validation and defaults for a new section |
 | `Renderer` | renders the section (`mode: "editor" \| "preview"`) |
 | `SettingsDialog` | opened by the toolbar's Edit settings action |
-| `openSettingsOnDrop` | e.g. Property Tiles opens its preferences modal right after dropping |
+| `openSettingsOnDrop` | e.g. Property Tiles opens its preferences modal right after dropping, Text its settings |
 
 The registry's type is a mapped type over `SectionType`, so forgetting a definition is a compile error.
 The dashboard, canvas and persistence code only talk to the registry. **To add a new section type:**
 create `components/sections/<new-type>/` (schema, renderer, definition), add one key to
-`SectionSettingsMap`, and add one line to the registry. No dashboard or canvas changes needed.
+`SectionSettingsMap`, and add one line to the registry. No dashboard or canvas changes needed. The Text section was added exactly this way; the only other change was removing its greyed-out
+tile from the list of elements that aren't available yet (`lib/registry/palette.ts`).
 
 ## Property data (TravelAPI)
 
@@ -173,6 +175,7 @@ components/
   sections/<type>/          One folder per section type: schema, renderer,
                             settings form and registry definition
     hero-banner/
+    text/
     search-bar/             + guest count popup and travel dates window
     property-tiles/         + cards and their parts, Row/Slider/List views,
                             loading/empty/error states
@@ -240,7 +243,8 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 - **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
   `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
   position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings
-  dialog opens right away; that is how Property Tiles opens its preferences modal.
+  dialog opens right away; that is how Property Tiles opens its preferences modal and Text its
+  settings.
 - **Settings.** `SettingsDialogHost` finds the section being edited (`settingsSectionId` in the store),
   looks up its `SettingsDialog` in the registry and renders it with that section's current settings.
   Apply calls `updateSettings(id, …)`, which replaces the settings of that section only.
@@ -267,6 +271,10 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   shows the number of nights. Skip clears the dates. Both are built on Base UI's Popover and Dialog (focus handling, Escape and
   outside click to close), and the calendar is our own small month grid, so no date library is
   needed. The picked values go into the search form as `checkIn`, `checkOut` and `guests`.
+- **Text.** A block of plain text from the Basic group. Its settings take the text (up to 2,000
+  characters; a blank line starts a new paragraph and single line breaks are kept), the alignment
+  (left, center, right) and the size (small, normal, large). The text is rendered as text, never as
+  HTML, so nothing typed into it can run on the page.
 - **Device sizes.** The device switch only changes the canvas width (full width, 768 px, 390 px).
   Sections use Tailwind container queries (`@md`, `@3xl`, `@5xl`) against the canvas, not media
   queries against the window, so the editor shows the real tablet and mobile layouts even on a
@@ -292,7 +300,7 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   Tiles onto the canvas, configure two sections differently, reopen their settings, reorder by
   dragging, duplicate, move, hide/show and delete (cancelled once, then confirmed), save and refresh,
   check Preview, and switch device sizes. Other tests drag in a Hero Banner and Search Bar and edit
-  the hero (with undo and redo), pick guests and travel dates in the Search Bar on the visitor's
+  the hero (with undo and redo), drag in a Text section, write and edit it and check it in Preview, pick guests and travel dates in the Search Bar on the visitor's
   page, export a page and import it back, pick a location from the suggestions, and check that
   Slider View scrolls with its arrows without making the page scroll sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI

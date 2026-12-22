@@ -1,6 +1,7 @@
 import type { HeroBannerSettings } from "@/components/sections/hero-banner/schema";
 import type { PropertyTilesSettings } from "@/components/sections/property-tiles/schema";
 import type { SearchBarSettings } from "@/components/sections/search-bar/schema";
+import type { TextSettings } from "@/components/sections/text/schema";
 
 /**
  * Single source of truth that maps every section type to its settings shape.
@@ -10,6 +11,7 @@ export interface SectionSettingsMap {
   "hero-banner": HeroBannerSettings;
   "search-bar": SearchBarSettings;
   "property-tiles": PropertyTilesSettings;
+  "text": TextSettings;
 }
 
 export type SectionType = keyof SectionSettingsMap;

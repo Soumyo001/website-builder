@@ -227,6 +227,36 @@ test("Hero Banner and Search Bar can be dragged in and edited", async ({ page })
   await expect(canvas.getByRole("group", { name: "Search Bar section" })).toHaveCount(0);
 });
 
+test("Text section: drag in, write, edit and preview", async ({ page }) => {
+  await page.goto("/");
+  await dragFromPanel(page, "Text");
+
+  // The settings open right away, so the text can be written straight after dropping.
+  const dialog = page.getByRole("dialog", { name: "Text settings" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("textbox", { name: /Text/ }).fill("Welcome to Sylhet.\n\nTea gardens and green hills.");
+  await dialog.getByText("Center", { exact: true }).click();
+  await expect(dialog.getByRole("radio", { name: "Center" })).toBeChecked();
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(dialog).toBeHidden();
+
+  const text = page.getByTestId("canvas").getByRole("group", { name: "Text section" });
+  await expect(text.locator("p")).toHaveText(["Welcome to Sylhet.", "Tea gardens and green hills."]);
+  await expect(text.locator("p").first()).toHaveCSS("text-align", "center");
+
+  // Edit it again from the toolbar.
+  await text.locator("p").first().click();
+  await text.getByRole("toolbar").getByRole("button", { name: "Edit settings" }).click();
+  await expect(dialog.getByRole("textbox", { name: /Text/ })).toHaveValue("Welcome to Sylhet.\n\nTea gardens and green hills.");
+  await dialog.getByRole("combobox", { name: "Size" }).selectOption({ label: "Large" });
+  await dialog.getByRole("button", { name: "Apply" }).click();
+  await expect(text.locator("p").first()).toHaveCSS("font-size", "20px"); // Large, on a desktop-wide canvas
+
+  await page.getByRole("link", { name: "Preview" }).click();
+  await expect(page).toHaveURL(/\/preview$/);
+  await expect(page.getByRole("main").locator("p")).toHaveText(["Welcome to Sylhet.", "Tea gardens and green hills."]);
+});
+
 test("exporting a page to a file and importing it back", async ({ page }) => {
   await stubPropertyData(page);
   await page.goto("/");
