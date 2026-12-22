@@ -62,6 +62,10 @@ describe("SearchBarSection: location", () => {
     const location = screen.getByRole("combobox", { name: "Location" });
     expect(location).not.toHaveAttribute("aria-required", "true");
 
+    // No name, and an autocomplete value Chrome doesn't know: its own saved entries stay hidden.
+    expect(location).not.toHaveAttribute("name");
+    expect(location).toHaveAttribute("autocomplete", "travel-destination-search");
+
     await user.click(location);
     expect(screen.getByText("Popular destinations")).toBeInTheDocument();
 

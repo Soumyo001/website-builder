@@ -16,14 +16,14 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
   const { locationPlaceholder, datePlaceholder, guestsPlaceholder, buttonLabel } = section.settings;
   const baseId = useId();
   const [message, setMessage] = useState<string | null>(null);
-  const [location, setLocation] = useState("");
+  const [place, setPlace] = useState("");
   const isEditor = mode === "editor";
   const locationId = `${baseId}-location`;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const location = String(data.get("location") ?? "").trim();
+    const location = place.trim();
     const checkIn = String(data.get("checkIn") ?? "");
     const checkOut = String(data.get("checkOut") ?? "");
     const guests = Number(data.get("guests") || 0);
@@ -70,9 +70,8 @@ export function SearchBarSection({ section, mode }: SectionRendererProps<"search
             ) : (
               <LocationCombobox
                 id={locationId}
-                name="location"
-                value={location}
-                onChange={setLocation}
+                value={place}
+                onChange={setPlace}
                 onBlur={() => {}}
                 placeholder={locationPlaceholder}
                 required={false}

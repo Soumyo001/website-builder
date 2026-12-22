@@ -398,9 +398,14 @@ test("slider view: arrows only, same-width cards, and the page never scrolls sid
   }
   await page.getByRole("button", { name: "Desktop view" }).click();
 
-  // The arrows sit under the cards, so the heading stays close to them.
-  const trackBottom = await track.evaluate((el) => el.getBoundingClientRect().bottom);
-  expect((await next.boundingBox())!.y).toBeGreaterThan(trackBottom);
+  // The arrows sit under the cards, so the heading stays close to them. Both are measured at the
+  // same moment, and again until the canvas has finished resizing after the device switch.
+  const arrowsBelowCards = () =>
+    track.evaluate((el) => {
+      const arrow = el.parentElement!.querySelector('[aria-label="Next properties"]')!;
+      return arrow.getBoundingClientRect().top >= el.getBoundingClientRect().bottom;
+    });
+  await expect.poll(arrowsBelowCards).toBe(true);
 
   // The arrows move the slider.
   await expect(previous).toBeDisabled();
