@@ -6,6 +6,7 @@ import { createSection } from "@/lib/registry/section-registry";
 import { initialEditorState, useEditorStore } from "@/lib/store/editor-store";
 import type { Section } from "@/lib/types/section";
 import { mockPropertiesApi } from "@/test/mock-properties-api";
+import { columnsWith } from "@/test/columns";
 import { renderWithProviders } from "@/test/render";
 import { PagePreview } from "./page-preview";
 
@@ -104,6 +105,39 @@ describe("Preview", () => {
 
   it("explains a page whose sections are all hidden", () => {
     useEditorStore.getState().loadLayout([{ ...heroWithHeading("Hidden"), hidden: true }], null);
+    renderWithProviders(<PagePreview />);
+    expect(screen.getByRole("heading", { name: "Every section is hidden" })).toBeInTheDocument();
+  });
+
+  it("shows the visible sections inside columns, side by side, without editor drop areas", () => {
+    const columns = columnsWith("two-columns", [
+      [heroWithHeading("Left"), { ...heroWithHeading("Hidden inside"), hidden: true }],
+      [heroWithHeading("Right")],
+    ]);
+    useEditorStore.getState().loadLayout([columns], null);
+    renderWithProviders(<PagePreview />);
+
+    const grid = screen.getByTestId("columns-grid");
+    expect(within(grid).getByRole("heading", { name: "Left" })).toBeInTheDocument();
+    expect(within(grid).getByRole("heading", { name: "Right" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Hidden inside" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Drop elements here")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("column")).not.toBeInTheDocument();
+  });
+
+  it("leaves out Columns sections with nothing visible inside", () => {
+    const empty = createSection("three-columns");
+    const onlyHidden = columnsWith("two-columns", [[{ ...heroWithHeading("Hidden"), hidden: true }], []]);
+    useEditorStore.getState().loadLayout([empty, onlyHidden, heroWithHeading("Shown")], null);
+    renderWithProviders(<PagePreview />);
+    expect(screen.queryByTestId("columns-grid")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Shown" })).toBeInTheDocument();
+  });
+
+  it("explains a page whose only content is hidden inside columns", () => {
+    useEditorStore
+      .getState()
+      .loadLayout([columnsWith("two-columns", [[{ ...heroWithHeading("Hidden"), hidden: true }], []])], null);
     renderWithProviders(<PagePreview />);
     expect(screen.getByRole("heading", { name: "Every section is hidden" })).toBeInTheDocument();
   });

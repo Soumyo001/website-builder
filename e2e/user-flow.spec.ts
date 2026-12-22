@@ -419,3 +419,92 @@ test("slider view: arrows only, same-width cards, and the page never scrolls sid
   await expect(page.locator('[data-view="slider"]').getByRole("article")).toHaveCount(9);
   expect(await pageScrollsSideways()).toBe(false);
 });
+
+
+test("2 and 3 column layouts: drop sections in, move them around, save and preview", async ({ page }) => {
+  await stubPropertyData(page);
+  await page.goto("/");
+  const canvas = page.getByTestId("canvas");
+  const columnsSection = canvas.getByRole("group", { name: "2 Columns section" });
+  const column = (n: number) => columnsSection.getByRole("region", { name: `Column ${n}` });
+  const sectionsIn = (scope: Locator) =>
+    scope.getByRole("group").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")));
+  const pageLevel = () =>
+    canvas.evaluate((el) =>
+      [...el.querySelectorAll('[role="group"]')]
+        .filter((group) => !group.parentElement?.closest('[role="region"]'))
+        .map((group) => group.getAttribute("aria-label")),
+    );
+  const middleOf = async (locator: Locator, dy = 0) => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 + dy };
+  };
+  const tile = (label: string) => page.getByLabel(new RegExp(`^${label}\\. Drag onto the canvas`));
+
+  await test.step("1. Drop a 2 Columns layout: two empty drop areas", async () => {
+    await dragFromPanel(page, "2 Columns");
+    await expect(column(1)).toContainText("Drop elements here");
+    await expect(column(2)).toContainText("Drop elements here");
+  });
+
+  await test.step("2. Drop elements from the panel into each column", async () => {
+    await drag(page, tile("Hero Banner"), await middleOf(column(2)));
+    await expect(column(2).getByRole("group", { name: "Hero Banner section" })).toBeVisible();
+
+    await drag(page, tile("Text"), await middleOf(column(1)));
+    const dialog = page.getByRole("dialog", { name: "Text settings" });
+    await dialog.getByRole("textbox", { name: /Text/ }).fill("Written inside the left column");
+    await dialog.getByRole("button", { name: "Apply" }).click();
+    await expect(column(1)).toContainText("Written inside the left column");
+  });
+
+  await test.step("3. Move a section from the page into a column, and one out of a column", async () => {
+    await dragFromPanel(page, "Search Bar");
+    expect(await pageLevel()).toEqual(["2 Columns section", "Search Bar section"]);
+
+    const searchBar = canvas.getByRole("group", { name: "Search Bar section" });
+    const left = (await column(1).boundingBox())!;
+    await drag(page, searchBar, { x: left.x + left.width / 2, y: left.y + left.height - 12 });
+    expect(await sectionsIn(column(1))).toEqual(["Text section", "Search Bar section"]);
+    expect(await pageLevel()).toEqual(["2 Columns section"]);
+
+    const viewport = (await page.getByTestId("canvas-viewport").boundingBox())!;
+    const grid = (await columnsSection.boundingBox())!;
+    await drag(page, column(2).getByRole("group", { name: "Hero Banner section" }), {
+      x: viewport.x + viewport.width / 2,
+      y: grid.y + grid.height + 40,
+    });
+    expect(await pageLevel()).toEqual(["2 Columns section", "Hero Banner section"]);
+    await expect(column(2)).toContainText("Drop elements here");
+  });
+
+  await test.step("4. Columns can't be dropped inside columns", async () => {
+    await drag(page, tile("3 Columns"), await middleOf(column(2)));
+    await expect(column(2)).toContainText("Drop elements here");
+    await expect(canvas.getByRole("group", { name: "3 Columns section" })).toHaveCount(1);
+    expect(await pageLevel()).toContain("3 Columns section");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(canvas.getByRole("group", { name: "3 Columns section" })).toHaveCount(0);
+  });
+
+  await test.step("5. Save, refresh, and the columns keep their sections", async () => {
+    await page.getByRole("button", { name: "Save" }).click();
+    await page.reload();
+    await expect.poll(() => sectionsIn(column(1))).toEqual(["Text section", "Search Bar section"]);
+    expect(await pageLevel()).toEqual(["2 Columns section", "Hero Banner section"]);
+  });
+
+  await test.step("6. Preview: side by side on desktop, no drop areas", async () => {
+    await page.getByRole("link", { name: "Preview" }).click();
+    const grid = page.getByTestId("columns-grid");
+    await expect(grid).toContainText("Written inside the left column");
+    await expect(grid).toHaveCSS("grid-template-columns", /^\S+ \S+$/);
+    await expect(page.getByRole("main")).not.toContainText("Drop elements here");
+    await page.getByRole("link", { name: "Back to editor" }).click();
+  });
+
+  await test.step("7. Mobile canvas: the columns stack", async () => {
+    await page.getByRole("button", { name: "Mobile view" }).click();
+    await expect(canvas.getByTestId("columns-grid")).toHaveCSS("grid-template-columns", /^\S+$/);
+  });
+});

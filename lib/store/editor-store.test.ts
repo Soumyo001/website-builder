@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createSection } from "@/lib/registry/section-registry";
+import { allSections, findSection, getList, PAGE_LIST } from "@/lib/section-tree";
+import { columnsWith } from "@/test/columns";
 import { HISTORY_LIMIT, initialEditorState, useEditorStore } from "./editor-store";
 
 const store = () => useEditorStore.getState();
@@ -290,5 +292,100 @@ describe("replacing the whole page", () => {
 
     store().undo();
     expect(ids()).toEqual([old.id]);
+  });
+});
+
+describe("sections inside columns", () => {
+  function setupColumns() {
+    const text = createSection("text");
+    const search = createSection("search-bar");
+    const columns = columnsWith("two-columns", [[text, search], []]);
+    const hero = createSection("hero-banner");
+    store().loadLayout([hero, columns], null);
+    const left = { parentId: columns.id, column: 0 };
+    const right = { parentId: columns.id, column: 1 };
+    const column = (list: typeof left) => getList(store().sections, list).map((s) => s.id);
+    return { text, search, columns, hero, left, right, column };
+  }
+
+  it("inserts into a column and selects the new section", () => {
+    const { right, column } = setupColumns();
+    const tiles = createSection("property-tiles");
+    store().insertSection(tiles, undefined, right);
+    expect(column(right)).toEqual([tiles.id]);
+    expect(store().selectedId).toBe(tiles.id);
+    expect(store().isDirty).toBe(true);
+  });
+
+  it("ignores a Columns section dropped into a column", () => {
+    const { left, column, text, search } = setupColumns();
+    store().insertSection(createSection("three-columns"), 0, left);
+    expect(column(left)).toEqual([text.id, search.id]);
+    expect(store().past).toHaveLength(0);
+  });
+
+  it("edits, hides, moves and duplicates sections inside a column", () => {
+    const { left, column, text, search } = setupColumns();
+
+    store().updateSettings(text.id, "text", { ...text.settings, text: "Hello" });
+    expect(findSection(store().sections, text.id)).toMatchObject({ settings: { text: "Hello" } });
+
+    store().toggleHidden(search.id);
+    expect(findSection(store().sections, search.id)?.hidden).toBe(true);
+
+    store().moveSection(search.id, "up");
+    expect(column(left)).toEqual([search.id, text.id]);
+    store().moveSection(search.id, "up"); // already first: nothing happens
+    expect(column(left)).toEqual([search.id, text.id]);
+
+    store().duplicateSection(text.id);
+    const copyId = store().selectedId!;
+    expect(column(left)).toEqual([search.id, text.id, copyId]);
+  });
+
+  it("reorders by drag only inside one list", () => {
+    const { left, column, text, search, hero } = setupColumns();
+    store().reorderSections(search.id, text.id);
+    expect(column(left)).toEqual([search.id, text.id]);
+    store().reorderSections(hero.id, text.id); // different lists: use moveSectionTo instead
+    expect(column(left)).toEqual([search.id, text.id]);
+  });
+
+  it("moves sections into, out of and between columns", () => {
+    const { left, right, column, text, search, hero, columns } = setupColumns();
+
+    store().moveSectionTo(hero.id, { list: right, index: 0 });
+    expect(column(right)).toEqual([hero.id]);
+    expect(store().sections.map((s) => s.id)).toEqual([columns.id]);
+
+    store().moveSectionTo(text.id, { list: PAGE_LIST, index: 1 });
+    expect(store().sections.map((s) => s.id)).toEqual([columns.id, text.id]);
+    expect(column(left)).toEqual([search.id]);
+
+    store().moveSectionTo(search.id, { list: right, index: 1 });
+    expect(column(right)).toEqual([hero.id, search.id]);
+    expect(store().past).toHaveLength(3);
+  });
+
+  it("duplicates a Columns section with new ids for everything inside", () => {
+    const { columns } = setupColumns();
+    store().duplicateSection(columns.id);
+    const all = allSections(store().sections).map((s) => s.id);
+    expect(new Set(all).size).toBe(all.length);
+    expect(store().sections).toHaveLength(3);
+  });
+
+  it("deletes a Columns section with its contents and clears a selection inside it", () => {
+    const { columns, search, hero } = setupColumns();
+    store().openSettings(search.id);
+    expect(store().settingsSectionId).toBe(search.id);
+
+    store().removeSection(columns.id);
+    expect(allSections(store().sections).map((s) => s.id)).toEqual([hero.id]);
+    expect(store().selectedId).toBeNull();
+    expect(store().settingsSectionId).toBeNull();
+
+    store().undo();
+    expect(findSection(store().sections, search.id)).not.toBeNull();
   });
 });

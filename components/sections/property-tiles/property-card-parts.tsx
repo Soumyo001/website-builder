@@ -242,7 +242,7 @@ export function PriceBlock({ price }: { price: number }) {
 }
 
 const dealButtonClasses =
-  "flex h-9 w-full items-center justify-center rounded-md bg-[rgb(0,205,146)] px-3 text-[13px] font-bold whitespace-nowrap text-white uppercase";
+  "flex h-9 w-full items-center justify-center rounded-md bg-[rgb(0,205,146)] px-3 text-[13px] font-bold whitespace-nowrap text-white uppercase @max-[20rem]/details:col-span-2";
 
 /** The booking site's logo, or its name if the logo file can't be loaded. */
 function ProviderLogo({ provider }: { provider: PropertyProvider }) {
@@ -265,11 +265,15 @@ function ProviderLogo({ provider }: { provider: PropertyProvider }) {
 /**
  * The booking site's logo above the green VIEW DEAL button. The button is a real link only
  * where visitors see the page; in the editor it stays put, so clicking selects the section.
+ * On a narrow card (see Details) this wrapper steps aside (display: contents): the logo moves up
+ * beside the price and the button spans the card.
  */
 export function DealColumn({ property, interactive }: { property: Property; interactive: boolean }) {
   return (
-    <div className="flex w-[150px] shrink-0 flex-col items-center gap-0.5">
-      <div className="flex h-5 items-center justify-center">{property.provider && <ProviderLogo provider={property.provider} />}</div>
+    <div className="flex w-[150px] shrink-0 flex-col items-center gap-0.5 @max-[20rem]/details:contents">
+      <div className="flex h-5 items-center justify-center @max-[20rem]/details:justify-self-end">
+        {property.provider && <ProviderLogo provider={property.provider} />}
+      </div>
       {interactive && property.dealUrl ? (
         <a
           href={property.dealUrl}

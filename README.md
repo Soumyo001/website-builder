@@ -47,15 +47,21 @@ interface SectionSettingsMap {
   "search-bar": SearchBarSettings;        // field placeholders + button label
   "property-tiles": PropertyTilesSettings; // location, sort, viewType, tilesPerRow, totalTiles
   text: TextSettings;                      // text, align (left/center/right), size (sm/base/lg)
+  "two-columns": ColumnsSettings;          // gap, align (top/middle/bottom), columns: ContentSection[][]
+  "three-columns": ColumnsSettings;
 }
 
 type Section = { id: string; type: SectionType; hidden: boolean; settings: SectionSettingsMap[type] };
 // (a discriminated union on `type`: checking the type narrows the settings)
 
+type ContentSection = Section<Exclude<SectionType, "two-columns" | "three-columns">>;
+// what may sit inside a column: every section except Columns, so columns are never nested
+
 interface PageLayout { version: 1; savedAt: string; sections: Section[] } // array order = page order
 ```
 
-- **Identity:** every section gets a `crypto.randomUUID()` id. Duplicating deep-clones the settings and assigns a new id, so copies are fully independent.
+- **Identity:** every section gets a `crypto.randomUUID()` id. Duplicating deep-clones the settings and assigns a new id (for a Columns section, also to every section inside it), so copies are fully independent.
+- **Columns hold sections.** A 2 Columns or 3 Columns section keeps one list of sections per column in its settings, so the page is a small tree with one level of nesting. Ids are unique across the whole tree, and `lib/section-tree.ts` finds, adds, moves and replaces sections anywhere in it without mutating it.
 - **Settings live on the section.** Two Property Tiles sections each own their own settings object, so updating one can never affect the other.
 - **Validation:** each section type's settings are described by a Zod schema (`components/sections/<type>/schema.ts`), which provides both the TypeScript type (`z.infer`) and runtime validation when loading a saved layout.
 - **Property Tiles:** `location: ""` means "not configured yet" (dropped, but the preferences form hasn't been applied). `sort: null` means no sort selected. Tiles Per Row is 1–6 and Total Tiles is 1–24.
@@ -78,6 +84,8 @@ The dashboard, canvas and persistence code only talk to the registry. **To add a
 create `components/sections/<new-type>/` (schema, renderer, definition), add one key to
 `SectionSettingsMap`, and add one line to the registry. No dashboard or canvas changes needed. The Text section was added exactly this way; the only other change was removing its greyed-out
 tile from the list of elements that aren't available yet (`lib/registry/palette.ts`).
+Every new
+type can also be dropped into columns without further changes.
 
 ## Property data (TravelAPI)
 
@@ -148,6 +156,10 @@ send the same JSON to an API and database instead. Only `lib/persistence/layout-
 Beyond the core editor:
 
 - **Undo and redo** for every page change, from the top bar or with Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y.
+- **2 and 3 column layouts** (Layout group): drop any element into a column, reorder inside it,
+  drag sections into, out of and between columns, and set the gap and vertical alignment. Columns
+  sit side by side on wide pages and stack on mobile, and each section inside sizes itself to its
+  column.
 - **Export and import** of a page as a `.json` file, checked with the same rules as a saved page.
 - **Location suggestions while typing** in the Property Listing Preferences form and in the Search
   Bar: popular destinations from the first letter, plus the TravelAPI's best match once typing pauses.
@@ -176,6 +188,8 @@ components/
                             settings form and registry definition
     hero-banner/
     text/
+    columns/                2 Columns and 3 Columns: one renderer for both, plus the
+                            column slot that the editor and Preview fill in
     search-bar/             + guest count popup and travel dates window
     property-tiles/         + cards and their parts, Row/Slider/List views,
                             loading/empty/error states
@@ -187,6 +201,8 @@ components/
 lib/
   types/                    Data model: sections and properties (Zod schemas + types)
   registry/                 Section registry and Add Element palette
+  section-tree.ts           Finding, adding, moving and replacing sections on the page
+                            and inside columns
   store/                    Editor state (Zustand): page, selection, dialog, history
   editor/                   Drag-and-drop helpers, adding sections, device widths,
                             save/load hooks, undo/redo shortcuts
@@ -204,7 +220,7 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
 |---|---|---|
 | Dashboard and top toolbar | `components/editor/editor-dashboard.tsx`, `top-bar.tsx`, `history-controls.tsx`, `device-switcher.tsx`, `save-status.tsx` | The shell only lays things out; state lives in the store |
 | Add Element panel and element registry | `components/editor/add-element-panel.tsx`, `palette-group.tsx`, `lib/registry/` | The panel is built from the registry; elements that aren't available yet are shown disabled |
-| Canvas and drag and drop | `components/editor/editor-dnd-provider.tsx`, `canvas.tsx`, `section-frame.tsx`, `lib/editor/dnd.ts` | One `DndContext` handles both "palette → canvas" and "reorder within the canvas" |
+| Canvas and drag and drop | `components/editor/editor-dnd-provider.tsx`, `canvas.tsx`, `section-list.tsx`, `editor-column.tsx`, `section-frame.tsx`, `lib/editor/dnd.ts` | One `DndContext` handles "palette → canvas or column", reordering inside a list, and moves between the page and columns |
 | Section toolbar | `components/editor/section-toolbar.tsx`, `delete-section-dialog.tsx` | Edit settings, Move up/down, Duplicate, Hide/Show, Delete; each calls one store action. Delete asks for confirmation first |
 | Reusable section components | `components/sections/<type>/` | Each renderer takes `{ section, mode }` and has no knowledge of the editor |
 | Settings modals and validation | `components/settings/`, `components/sections/<type>/*-settings.tsx`, `schema.ts` | react-hook-form + the section's Zod schema; Apply saves to that one section |
@@ -242,11 +258,21 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   Apply. Arrow keys and Enter pick a suggestion, Escape closes the list (a second Escape closes the
   dialog), and picking is optional: any text can still be typed. Nothing is fetched while the list
   is closed, and a failed lookup leaves the popular destinations working.
-- **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and canvas sections carry
-  `{ origin: "canvas" }`. On drop, the provider either creates a section from the registry at the drop
-  position or reorders the existing one. If the type asks for it (`openSettingsOnDrop`), its settings
-  dialog opens right away; that is how Property Tiles opens its preferences modal and Text its
-  settings.
+- **Drag and drop.** Palette tiles carry `{ origin: "palette", sectionType }` and sections already on
+  the page carry `{ origin: "canvas", sectionType, list }`, where `list` is the page or one column.
+  The page and every column are a `SectionList` (a sortable list), and every column is also a drop
+  area. On drop, the provider either creates a section from the registry at the drop position (on
+  the page or in a column), reorders it inside its own list, or moves it to another list. If the
+  type asks for it (`openSettingsOnDrop`), its settings dialog opens right away; that is how
+  Property Tiles opens its preferences modal and Text its settings.
+- **Columns.** The collision rules in `lib/editor/dnd.ts` look inside columns first: a section in a
+  column under the pointer, else the column itself, else the nearest column when the pointer is
+  between columns. Columns sections are never offered a place inside a column. Moves between lists
+  show an insertion line, while a small tile follows the pointer and the section waits, dimmed, in
+  its place. The Columns renderer doesn't know about the editor: it asks a column slot
+  (React context) to draw each column, which the canvas fills with droppable `EditorColumn`s and
+  Preview with the plain visible sections. Every column is a CSS container, so the container
+  queries that size sections to the page width size them to the column instead.
 - **Settings.** `SettingsDialogHost` finds the section being edited (`settingsSectionId` in the store),
   looks up its `SettingsDialog` in the registry and renders it with that section's current settings.
   Apply calls `updateSettings(id, …)`, which replaces the settings of that section only.
@@ -264,7 +290,9 @@ test/                       Test setup, helpers and trimmed real TravelAPI respo
   Hovering a card deepens its shadow, zooms the photo slightly and underlines the title. Where
   visitors see the page, the whole card opens the listing in a new tab; in the editor nothing on a
   card is a link, so clicking it selects the section. Every card in a row or slider has the same
-  width, however long its title. The booking sites' logos in `public/images/providers/` are copies
+  width, however long its title. On a card narrower than 320px (several cards side by side in a
+  column, for example), the price and the booking site's logo share a row and VIEW DEAL spans the
+  card below them. The booking sites' logos in `public/images/providers/` are copies
   of rentbyowner.com's own files; the amenity and badge icons are lucide-react icons.
 - **Search Bar.** Guests and Date work like rentbyowner.com's search bar, measured from the live
   site. Guests opens a small popup under the field with − and + buttons, Clear and Save; the count
@@ -297,7 +325,7 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
 ```
 
 - **Unit and component tests** sit next to the code they test (`*.test.ts(x)`): the store, registry,
-  persistence, drag-and-drop helpers, each section and its settings form (including every validation
+  persistence, the section tree, drag-and-drop helpers, the Columns section, each section and its settings form (including every validation
   rule), the toolbar, undo/redo, export/import, save/reload, Preview, location suggestions, the
   TravelAPI client and mapping, the caches, and the `/api/properties` and `/api/locations` routes.
 - **End-to-end tests** (`e2e/user-flow.spec.ts`) drive a real browser with the mouse: drag Property
@@ -306,7 +334,9 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
   check Preview, and switch device sizes. Other tests drag in a Hero Banner and Search Bar and edit
   the hero (with undo and redo), drag in a Text section, write and edit it and check it in Preview, pick a place, guests and travel dates in the Search Bar on the visitor's
   page, export a page and import it back, pick a location from the suggestions, and check that
-  Slider View scrolls with its arrows without making the page scroll sideways. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
+  Slider View scrolls with its arrows without making the page scroll sideways. Another drops elements
+  into a 2 Columns layout, moves sections into and out of columns, saves and checks Preview and the
+  stacked mobile layout. `npm run test:e2e` starts `npm run dev` itself, or reuses one already running on port 3000.
 - **No test calls the network.** Property data comes from trimmed copies of real TravelAPI
   responses in `test/fixtures/travel-api/`, converted by the same code the server uses.
 
@@ -320,5 +350,7 @@ npm run test:e2e    # the full editor workflow in Chromium (Playwright)
 - Prices are shown in US dollars and the stay total is for 7 nights: the TravelAPI sends no currency,
   and the cards don't use the Search Bar's dates. The heart on a card is kept only until the page
   is reloaded.
-- Greyed-out elements in the Add Element panel, including the Layout group (columns, container,
-  div), are shown but not available yet, so sections are stacked one per row.
+- Greyed-out elements in the Add Element panel (for example 1 Column, Container and Div) are shown
+  but not available yet.
+- Columns hold sections but not other Columns sections (one level of nesting). With the keyboard,
+  a section can be reordered inside its own list; moving it into or out of a column needs the mouse.

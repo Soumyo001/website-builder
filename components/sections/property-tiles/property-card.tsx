@@ -75,10 +75,14 @@ function Title({ property, interactive }: CardProps) {
   );
 }
 
-/** Everything below the photo: details on top, price and VIEW DEAL at the bottom. */
+/**
+ * Everything below the photo: details on top, price and VIEW DEAL at the bottom.
+ * It is a container (details), so the bottom row can rearrange itself when the card is narrow,
+ * for example several cards side by side inside a column.
+ */
 function Details({ property, interactive, className }: CardProps & { className?: string }) {
   return (
-    <div className={cn("flex min-w-0 flex-1 flex-col justify-around", className)}>
+    <div className={cn("@container/details flex min-w-0 flex-1 flex-col justify-around", className)}>
       <div className="flex min-h-51.25 flex-col px-4 py-3">
         <TypeLine property={property} />
         <Title property={property} interactive={interactive} />
@@ -95,7 +99,12 @@ function Details({ property, interactive, className }: CardProps & { className?:
         </div>
         <Amenities amenities={property.amenities} />
       </div>
-      <div className="flex min-h-18.25 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 pb-2">
+      <div
+        className={cn(
+          "flex min-h-18.25 flex-wrap items-center justify-between gap-x-2 gap-y-2 px-4 pb-2",
+          "@max-[20rem]/details:grid @max-[20rem]/details:grid-cols-[minmax(0,1fr)_auto]",
+        )}
+      >
         <PriceBlock price={property.price} />
         <DealColumn property={property} interactive={interactive} />
       </div>
